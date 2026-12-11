@@ -957,15 +957,22 @@
       const [quizResult, setQuizResult] = useState(null);
       const [timeLeft, setTimeLeft] = useState(null);
 
-      // Auth form state
-      const [authMode, setAuthMode] = useState("login"); // login | register | admin
-      const [codeInput, setCodeInput] = useState("");
-      const [regName, setRegName] = useState("");
-      const [regClass, setRegClass] = useState("7B1");
-      const [regGrade, setRegGrade] = useState(7);
-      const [regAvatar, setRegAvatar] = useState("🦊");
+      // Auth form state (chỉ 2 chế độ: student | admin)
+      const [authMode, setAuthMode] = useState("student"); // student | admin
+      const [stuName, setStuName] = useState("");
+      const [stuClass, setStuClass] = useState("");
+      const [stuGrade, setStuGrade] = useState(7);
+      const [stuAvatar, setStuAvatar] = useState("🦊");
       const [adminPass, setAdminPass] = useState("");
       const [authError, setAuthError] = useState("");
+
+      const handleClassInputChange = (val) => {
+        setStuClass(val);
+        const match = val.trim().match(/^([6-9])/);
+        if (match) {
+          setStuGrade(Number(match[1]));
+        }
+      };
 
       // Leaderboard filters
       const [lbScope, setLbScope] = useState("all"); // all | class
@@ -1071,35 +1078,39 @@
       }, [students, attempts, lbScope, lbTime, currentStudent]);
 
       // --- AUTH HANDLERS ---
-      const handleStudentLogin = (codeVal) => {
-        const clean = (codeVal || codeInput).trim().toUpperCase();
-        const found = students.find((s) => s.code.toUpperCase() === clean);
-        if (!found) {
-          setAuthError("Không tìm thấy mã học sinh này. Hãy kiểm tra lại hoặc tạo tài khoản mới!");
-          return;
-        }
-        setAuthError("");
-        setSession({ role: "student", studentId: found.id });
-        setActiveTab("home");
-      };
-
-      const handleStudentRegister = async (e) => {
+      const handleStudentEnter = async (e) => {
         e.preventDefault();
-        if (!regName.trim() || !regClass.trim()) {
-          setAuthError("Vui lòng nhập đầy đủ Họ tên và Lớp!");
+        const cleanName = stuName.trim().replace(/\s+/g, " ");
+        const cleanClass = stuClass.trim().toUpperCase().replace(/\s+/g, "");
+        if (!cleanName || !cleanClass) {
+          setAuthError("Vui lòng nhập đầy đủ Họ và tên và Lớp để vào làm bài!");
           return;
         }
-        const autoCode =
-          "HS" +
-          regClass.trim().toUpperCase().replace(/\s+/g, "") +
-          Math.floor(100 + Math.random() * 899);
+        const detectedMatch = cleanClass.match(/^([6-9])/);
+        const finalGrade = detectedMatch ? Number(detectedMatch[1]) : Number(stuGrade);
+
+        // Nếu đã có học sinh trùng Tên + Lớp thì tự đăng nhập lại để giữ nguyên điểm XP & lịch sử
+        const existing = students.find(
+          (s) =>
+            s.name.trim().toLowerCase() === cleanName.toLowerCase() &&
+            s.class_name.trim().toUpperCase().replace(/\s+/g, "") === cleanClass
+        );
+        if (existing) {
+          setAuthError("");
+          setSession({ role: "student", studentId: existing.id });
+          setActiveTab("home");
+          return;
+        }
+
+        // Nếu là học sinh mới thì tự động tạo hồ sơ và vào làm bài ngay
+        const autoCode = "HS" + cleanClass + Math.floor(100 + Math.random() * 899);
         const newStu = {
           id: "stu_" + Date.now(),
           code: autoCode,
-          name: regName.trim(),
-          class_name: regClass.trim().toUpperCase(),
-          grade: Number(regGrade),
-          avatar: regAvatar,
+          name: cleanName,
+          class_name: cleanClass,
+          grade: finalGrade,
+          avatar: stuAvatar,
           xp: 0,
           mastered_ids: [],
           created_at: new Date().toISOString(),
@@ -1108,7 +1119,6 @@
         setStudents(updated);
         await StorageAPI.saveStudent(newStu, updated);
         setAuthError("");
-        alert(`Tạo tài khoản thành công!\nMã đăng nhập của em là: ${autoCode}\n(Hãy ghi lại mã này để đăng nhập lần sau nhé!)`);
         setSession({ role: "student", studentId: newStu.id });
         setActiveTab("home");
       };
@@ -1390,25 +1400,21 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                 </p>
               </div>
 
-              {/* Tabs */}
-              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl mb-5 text-xs font-bold">
+              {/* Tabs: Chỉ 2 phần Học sinh & Giáo viên Super Admin */}
+              <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-5 text-xs font-extrabold">
                 <button
-                  onClick={() => { setAuthMode("login"); setAuthError(""); }}
-                  className={`py-2 rounded-xl transition ${authMode === "login" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
+                  type="button"
+                  onClick={() => { setAuthMode("student"); setAuthError(""); }}
+                  className={`py-2.5 rounded-xl transition ${authMode === "student" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
                 >
-                  Học sinh
+                  🎒 Học sinh
                 </button>
                 <button
-                  onClick={() => { setAuthMode("register"); setAuthError(""); }}
-                  className={`py-2 rounded-xl transition ${authMode === "register" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
-                >
-                  Tạo tài khoản
-                </button>
-                <button
+                  type="button"
                   onClick={() => { setAuthMode("admin"); setAuthError(""); }}
-                  className={`py-2 rounded-xl transition ${authMode === "admin" ? "bg-white text-rose-600 shadow-sm" : "text-slate-500"}`}
+                  className={`py-2.5 rounded-xl transition ${authMode === "admin" ? "bg-white text-rose-600 shadow-sm" : "text-slate-500"}`}
                 >
-                  Giáo viên
+                  👑 Giáo viên (Super Admin)
                 </button>
               </div>
 
@@ -1418,67 +1424,37 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                 </div>
               )}
 
-              {authMode === "login" && (
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Mã học sinh</label>
-                    <input
-                      type="text"
-                      value={codeInput}
-                      onChange={(e) => setCodeInput(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleStudentLogin()}
-                      placeholder="VD: HS7B101, HS9D301..."
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-bold uppercase"
-                    />
-                  </div>
-                  <button
-                    onClick={() => handleStudentLogin()}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold shadow-lg shadow-indigo-200 hover:opacity-95 active:scale-[0.99] transition"
-                  >
-                    Vào đấu trường ôn tập 🚀
-                  </button>
-
-                  <div className="pt-3 border-t border-slate-100">
-                    <p className="text-xs font-bold text-slate-400 text-center mb-2">Vào nhanh tài khoản mẫu 4 khối:</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {DEMO_STUDENTS.map((s) => (
-                        <button
-                          key={s.code}
-                          onClick={() => handleStudentLogin(s.code)}
-                          className="flex items-center gap-2 p-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-left transition"
-                        >
-                          <span className="text-xl">{s.avatar}</span>
-                          <div>
-                            <div className="text-xs font-extrabold text-slate-700">{s.code}</div>
-                            <div className="text-[11px] text-slate-500">Khối {s.grade} • {s.class_name}</div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {authMode === "register" && (
-                <form onSubmit={handleStudentRegister} className="space-y-3">
+              {authMode === "student" && (
+                <form onSubmit={handleStudentEnter} className="space-y-3.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Họ và tên học sinh</label>
                     <input
                       type="text"
                       required
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      placeholder="VD: Nguyễn Bảo Ngọc"
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none font-semibold"
+                      value={stuName}
+                      onChange={(e) => setStuName(e.target.value)}
+                      placeholder="VD: Nguyễn Minh Anh"
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-bold"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Khối</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Lớp</label>
+                      <input
+                        type="text"
+                        required
+                        value={stuClass}
+                        onChange={(e) => handleClassInputChange(e.target.value)}
+                        placeholder="VD: 6A2, 7B1, 9D3"
+                        className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-bold uppercase"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Khối (tự nhận theo lớp)</label>
                       <select
-                        value={regGrade}
-                        onChange={(e) => setRegGrade(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold bg-white"
+                        value={stuGrade}
+                        onChange={(e) => setStuGrade(Number(e.target.value))}
+                        className="w-full px-3 py-3 rounded-2xl border border-slate-200 font-bold bg-white"
                       >
                         <option value={6}>Khối 6</option>
                         <option value={7}>Khối 7</option>
@@ -1486,27 +1462,16 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                         <option value={9}>Khối 9</option>
                       </select>
                     </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Lớp</label>
-                      <input
-                        type="text"
-                        required
-                        value={regClass}
-                        onChange={(e) => setRegClass(e.target.value)}
-                        placeholder="VD: 9D3"
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold uppercase"
-                      />
-                    </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Chọn Avatar</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Chọn Avatar yêu thích</label>
                     <div className="flex flex-wrap gap-1.5">
                       {AVATARS.map((av) => (
                         <button
                           type="button"
                           key={av}
-                          onClick={() => setRegAvatar(av)}
-                          className={`w-9 h-9 rounded-xl text-xl flex items-center justify-center border transition ${regAvatar === av ? "border-indigo-500 bg-indigo-50 scale-110" : "border-slate-200"}`}
+                          onClick={() => setStuAvatar(av)}
+                          className={`w-9 h-9 rounded-xl text-xl flex items-center justify-center border transition ${stuAvatar === av ? "border-indigo-500 bg-indigo-50 scale-110" : "border-slate-200 hover:border-indigo-200"}`}
                         >
                           {av}
                         </button>
@@ -1515,10 +1480,13 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold shadow-md hover:opacity-95 transition mt-2"
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold shadow-lg shadow-indigo-200 hover:opacity-95 active:scale-[0.99] transition mt-1"
                   >
-                    Tạo mã & Bắt đầu học ✨
+                    Vào làm bài ngay 🚀
                   </button>
+                  <p className="text-[11px] text-slate-400 text-center">
+                    Lần sau chỉ cần nhập lại đúng <b>Họ tên</b> và <b>Lớp</b> là hệ thống tự giữ nguyên điểm XP!
+                  </p>
                 </form>
               )}
 
@@ -2039,7 +2007,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                         {currentStudent.avatar}
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-indigo-100">Chào mừng trở lại, {currentStudent.code}</div>
+                        <div className="text-xs font-bold text-indigo-100">Đấu trường ôn tập Tiếng Anh • Khối {currentStudent.grade}</div>
                         <h2 className="text-xl sm:text-2xl font-black">{currentStudent.name} • Lớp {currentStudent.class_name}</h2>
                         <div className="text-xs text-indigo-100 mt-0.5">
                           Đã chinh phục <b>{masteredInGrade}/{gradeQuestionsCount}</b> câu hỏi Khối {currentStudent.grade}
