@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LHPBATTLE – LEARN. PLAY. COMPETE.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap');
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #fdf4ff 50%, #f0fdf4 100%);
+      min-height: 100vh;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.25s ease-out forwards; }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float { animation: floatBadge 2.2s ease-in-out infinite; }
+    .pron-u { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 800; color: #4f46e5; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // CẤU HÌNH SUPABASE FREE (TÙY CHỌN)
+    // - Để trống: Web chạy ngay 100% trên trình duyệt (lưu cục bộ từng máy).
+    // - Dán URL & Key từ Supabase.com: Tự động đồng bộ điểm & BXH toàn trường!
+    // =========================================================================
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
+    const SUPER_ADMIN_PASSCODE = "ADMINLHP2026";
+
+    const supabaseClient =
+      SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    // =========================================================================
+    // HẰNG SỐ & DỮ LIỆU CHUẨN HÓA TỪ 4 ĐỀ CƯƠNG CKI (KHỐI 6, 7, 8, 9 - KHÔNG LISTENING)
+    // =========================================================================
+    const TOPICS = [
+      { id: "Ngữ âm", label: "Ngữ âm", icon: "🗣️", color: "from-pink-500 to-rose-500", bg: "bg-pink-50 border-pink-200 text-pink-700" },
+      { id: "Từ vựng & Ngữ pháp", label: "Từ vựng & Ngữ pháp", icon: "📚", color: "from-indigo-500 to-violet-500", bg: "bg-indigo-50 border-indigo-200 text-indigo-700" },
+      { id: "Đọc hiểu", label: "Đọc hiểu", icon: "📖", color: "from-emerald-500 to-teal-500", bg: "bg-emerald-50 border-emerald-200 text-emerald-700" },
+      { id: "Viết", label: "Viết", icon: "✍️", color: "from-amber-500 to-orange-500", bg: "bg-amber-50 border-amber-200 text-amber-700" },
+    ];
+
+    const Q_TYPES = {
+      standard: { label: "Trắc nghiệm thường (Đảo câu & đáp án)", short: "Thường" },
+      gap_filling: { label: "Đọc đục lỗ (Giữ thứ tự câu, chỉ đảo đáp án)", short: "Đục lỗ" },
+      reading_comp: { label: "Đọc hiểu (Đảo câu trong bài & đảo đáp án)", short: "Đọc hiểu" },
+    };
+
+    const AVATARS = ["🦊", "🐼", "🦁", "🐰", "🦉", "🐸", "🦄", "🐙", "🐝", "🐯"];
+
+    const DEMO_STUDENTS = [
+      { id: "stu_6a201", code: "HS6A201", name: "Minh Anh", class_name: "6A2", grade: 6, avatar: "🐰", xp: 140, mastered_ids: [] },
+      { id: "stu_7b101", code: "HS7B101", name: "Gia Huy", class_name: "7B1", grade: 7, avatar: "🦊", xp: 185, mastered_ids: [] },
+      { id: "stu_8c101", code: "HS8C101", name: "Khánh Linh", class_name: "8C1", grade: 8, avatar: "🦉", xp: 210, mastered_ids: [] },
+      { id: "stu_9d301", code: "HS9D301", name: "Tuấn Kiệt", class_name: "9D3", grade: 9, avatar: "🦁", xp: 260, mastered_ids: [] },
+    ];
+
+    const SEED_QUESTIONS = [
+      // ===================== KHỐI 6 =====================
+      {
+        id: "g6_p1", grade: 6, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["<u class='pron-u'>s</u>ofa", "<u class='pron-u'>s</u>ugar", "<u class='pron-u'>s</u>ound", "<u class='pron-u'>s</u>ummer"],
+        correct_index: 1,
+        explanation: "'sugar' phát âm là /ʃ/, còn 'sofa', 'sound', 'summer' đều phát âm là /s/.",
+        status: "approved"
+      },
+      {
+        id: "g6_p2", grade: 6, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["plaster<u class='pron-u'>s</u>", "bag<u class='pron-u'>s</u>", "map<u class='pron-u'>s</u>", "pen<u class='pron-u'>s</u>"],
+        correct_index: 2,
+        explanation: "Đuôi -s sau âm vô thanh /p/ trong 'maps' phát âm là /s/; các từ còn lại phát âm là /z/.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg1", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "We can watch her famous paintings in the national ______.",
+        options: ["art gallery", "temple", "park", "palace"],
+        correct_index: 0,
+        explanation: "'art gallery' (phòng trưng bày nghệ thuật) là nơi trưng bày tranh vẽ.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg2", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Children are very happy to receive red envelopes with ______ at Tet.",
+        options: ["sticky rice", "kumquat trees", "firework", "lucky money"],
+        correct_index: 3,
+        explanation: "'lucky money' nghĩa là tiền lì xì trong phong bao đỏ dịp Tết.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg3", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "You ______ break anything during Tet holiday. It is unlucky.",
+        options: ["shouldn't", "may", "should", "must"],
+        correct_index: 0,
+        explanation: "Dùng 'shouldn't' (không nên) để đưa ra lời khuyên tránh làm vỡ đồ ngày Tết.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg4", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "I am ______ than my brother.",
+        options: ["taller", "more tall", "the tallest", "tall"],
+        correct_index: 0,
+        explanation: "So sánh hơn với tính từ ngắn 'tall' + than → 'taller'.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg5", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "______ meat do you want?",
+        options: ["How much", "How many", "How", "How long"],
+        correct_index: 0,
+        explanation: "'meat' là danh từ không đếm được nên dùng 'How much'.",
+        status: "approved"
+      },
+      {
+        id: "g6_vg6", grade: 6, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Sắp xếp hội thoại đúng thứ tự:\n(a) Go along this street. It's on your left.\n(b) Thank you.\n(c) Excuse me. Could you tell me the way to the cinema, please?",
+        options: ["c - a - b", "b - c - a", "a - c - b", "a - b - c"],
+        correct_index: 0,
+        explanation: "Hỏi đường (c) → Chỉ đường (a) → Cảm ơn (b).",
+        status: "approved"
+      },
+      {
+        id: "g6_gap1", grade: 6, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g6_pass_gap1", passage_title: "Bài đọc đục lỗ: My Wonderful Neighbourhood!",
+        passage: "Hi everyone! Let's talk about your neighbourhood. Is it (1) ______ or quiet? My neighbourhood is great! There are shops, a park, (2) ______ a market. I often walk along the park with my dog. It's so much fun! My neighbourhood is also (3) ______ than the city center because it has a beautiful art gallery.",
+        gap_order: 1,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (1):",
+        options: ["narrow", "peaceful", "noisy", "polluted"],
+        correct_index: 2,
+        explanation: "Cấu trúc 'noisy or quiet' (ồn ào hay yên tĩnh) tạo cặp tính từ trái nghĩa.",
+        status: "approved"
+      },
+      {
+        id: "g6_gap2", grade: 6, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Nhận biết",
+        passage_id: "g6_pass_gap1", passage_title: "Bài đọc đục lỗ: My Wonderful Neighbourhood!",
+        passage: "Hi everyone! Let's talk about your neighbourhood. Is it (1) ______ or quiet? My neighbourhood is great! There are shops, a park, (2) ______ a market. I often walk along the park with my dog. It's so much fun! My neighbourhood is also (3) ______ than the city center because it has a beautiful art gallery.",
+        gap_order: 2,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (2):",
+        options: ["but", "so", "and", "or"],
+        correct_index: 2,
+        explanation: "Dùng liên từ 'and' để liệt kê các địa điểm: shops, a park, and a market.",
+        status: "approved"
+      },
+      {
+        id: "g6_gap3", grade: 6, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g6_pass_gap1", passage_title: "Bài đọc đục lỗ: My Wonderful Neighbourhood!",
+        passage: "Hi everyone! Let's talk about your neighbourhood. Is it (1) ______ or quiet? My neighbourhood is great! There are shops, a park, (2) ______ a market. I often walk along the park with my dog. It's so much fun! My neighbourhood is also (3) ______ than the city center because it has a beautiful art gallery.",
+        gap_order: 3,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (3):",
+        options: ["well", "good", "better", "best"],
+        correct_index: 2,
+        explanation: "Có từ 'than' nên dùng so sánh hơn bất quy tắc của 'good' là 'better'.",
+        status: "approved"
+      },
+      {
+        id: "g6_rc1", grade: 6, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g6_pass_rc1", passage_title: "Bài đọc hiểu: York City",
+        passage: "York is a small ancient city in the north of England. It is located on the river Ouse. The city has many historic attractions such as York Minster - a very large cathedral, Castle Museum, York Art Gallery and many churches. The old small streets in the centre of York are very small and attractive. These streets are only for walking.",
+        prompt: "Where is York City?",
+        options: ["In the North of England", "In the South of England", "Near Leeds City", "In Scotland"],
+        correct_index: 0,
+        explanation: "Câu đầu tiên nêu rõ: 'York is a small ancient city in the north of England.'",
+        status: "approved"
+      },
+      {
+        id: "g6_rc2", grade: 6, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g6_pass_rc1", passage_title: "Bài đọc hiểu: York City",
+        passage: "York is a small ancient city in the north of England. It is located on the river Ouse. The city has many historic attractions such as York Minster - a very large cathedral, Castle Museum, York Art Gallery and many churches. The old small streets in the centre of York are very small and attractive. These streets are only for walking.",
+        prompt: "What is the CLOSEST meaning of 'ancient'?",
+        options: ["modern", "beautiful", "very old", "crowded"],
+        correct_index: 2,
+        explanation: "'ancient' (cổ đại, lâu đời) đồng nghĩa với 'very old'.",
+        status: "approved"
+      },
+      {
+        id: "g6_rc3", grade: 6, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g6_pass_rc1", passage_title: "Bài đọc hiểu: York City",
+        passage: "York is a small ancient city in the north of England. It is located on the river Ouse. The city has many historic attractions such as York Minster - a very large cathedral, Castle Museum, York Art Gallery and many churches. The old small streets in the centre of York are very small and attractive. These streets are only for walking.",
+        prompt: "York Minster is ______.",
+        options: ["a very large cathedral", "a castle", "an art gallery", "a museum"],
+        correct_index: 0,
+        explanation: "Bài đọc ghi rõ: 'York Minster - a very large cathedral'.",
+        status: "approved"
+      },
+      {
+        id: "g6_w1", grade: 6, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa: 'It is wrong of us to play cards all night.'",
+        options: [
+          "We mustn't play cards all night.",
+          "We should play cards all night.",
+          "We must play cards all night.",
+          "We don't play cards all night."
+        ],
+        correct_index: 0,
+        explanation: "'It is wrong of us to...' = Chúng ta không được phép làm gì → dùng 'mustn't + V nguyên thể'.",
+        status: "approved"
+      },
+      {
+        id: "g6_w2", grade: 6, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'should': 'It's good for you to eat more vegetables.'",
+        options: [
+          "You should eat more vegetables.",
+          "You should to eat more vegetables.",
+          "You shouldn't eat more vegetables.",
+          "You should eating more vegetables."
+        ],
+        correct_index: 0,
+        explanation: "Cấu trúc khuyên nhủ: 'should + V nguyên thể'.",
+        status: "approved"
+      },
+      {
+        id: "g6_w3", grade: 6, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'Let's': 'Why don't we visit the History Museum this Sunday?'",
+        options: [
+          "Let's visit the History Museum this Sunday.",
+          "Let's visiting the History Museum this Sunday.",
+          "Let's to visit the History Museum this Sunday.",
+          "Let's visited the History Museum this Sunday."
+        ],
+        correct_index: 0,
+        explanation: "Cấu trúc rủ rê: 'Why don't we + V?' = 'Let's + V nguyên thể'.",
+        status: "approved"
+      },
+
+      // ===================== KHỐI 7 =====================
+      {
+        id: "g7_p1", grade: 7, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["b<u class='pron-u'>ee</u>f", "m<u class='pron-u'>ea</u>t", "br<u class='pron-u'>ea</u>d", "t<u class='pron-u'>ea</u>"],
+        correct_index: 2,
+        explanation: "'bread' phát âm là /e/, các từ còn lại ('beef', 'meat', 'tea') phát âm là /iː/.",
+        status: "approved"
+      },
+      {
+        id: "g7_p2", grade: 7, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["listen<u class='pron-u'>ed</u>", "decid<u class='pron-u'>ed</u>", "tutor<u class='pron-u'>ed</u>", "enjoy<u class='pron-u'>ed</u>"],
+        correct_index: 1,
+        explanation: "Đuôi -ed sau /d/ trong 'decided' phát âm là /ɪd/, các từ còn lại phát âm là /d/.",
+        status: "approved"
+      },
+      {
+        id: "g7_vg1", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "A ______ is a small meal that you eat when you are in a hurry.",
+        options: ["breakfast", "snack", "fast food", "lunch"],
+        correct_index: 1,
+        explanation: "'snack' nghĩa là bữa ăn nhẹ, ăn vội khi đang bận.",
+        status: "approved"
+      },
+      {
+        id: "g7_vg2", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "This car is prettier, but it is not ______ the other one.",
+        options: ["expensive than", "much expensive as", "as expensive than", "as expensive as"],
+        correct_index: 3,
+        explanation: "Cấu trúc so sánh bằng dạng phủ định: 'not as + adj + as'.",
+        status: "approved"
+      },
+      {
+        id: "g7_vg3", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "A: '______ kilos of meat do you need?' – B: 'Just one.'",
+        options: ["How many", "How much", "How often", "What's the price of"],
+        correct_index: 0,
+        explanation: "'kilos' là danh từ đếm được số nhiều nên dùng 'How many'.",
+        status: "approved"
+      },
+      {
+        id: "g7_vg4", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "Did you enjoy the play? – Yes. It was ______ from the previous version.",
+        options: ["like", "same", "similar", "different"],
+        correct_index: 3,
+        explanation: "Cấu trúc cố định: 'different from' (khác với).",
+        status: "approved"
+      },
+      {
+        id: "g7_vg5", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "Thomas Newman ______ music for many Pixar movies including Finding Nemo and WALL-E.",
+        options: ["composed", "performed", "painted", "played"],
+        correct_index: 0,
+        explanation: "'compose music' nghĩa là sáng tác nhạc.",
+        status: "approved"
+      },
+      {
+        id: "g7_vg6", grade: 7, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Sắp xếp hội thoại đúng thứ tự:\na. How much is a bottle of orange juice?\nb. They're 100,000 dong.\nc. It's 5,000 dong.\nd. And how much are two kilos of beef?",
+        options: ["a - c - d - b", "a - d - b - c", "a - b - d - c", "a - c - b - d"],
+        correct_index: 0,
+        explanation: "Hỏi giá nước cam (a) → Trả lời 'It's...' (c) → Hỏi tiếp giá thịt bò (d) → Trả lời 'They're...' (b).",
+        status: "approved"
+      },
+      {
+        id: "g7_gap1", grade: 7, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g7_pass_gap1", passage_title: "Bài đọc đục lỗ: Lan's Letter to Clara",
+        passage: "Dear Clara, In music classes, we listen to everything from (1) ______ Vietnamese songs to modern pop. I have also started learning how to play the piano. It is a bit difficult, but practising every day is (2) ______ listening to my favourite songs. Our art classes are also very exciting. We use many things (3) ______ watercolours, pastels, and clay. I love these classes because I can (4) ______ myself freely.",
+        gap_order: 1,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (1):",
+        options: ["typical", "different", "past", "traditional"],
+        correct_index: 3,
+        explanation: "'traditional Vietnamese songs' (nhạc truyền thống Việt Nam) đối lập với 'modern pop'.",
+        status: "approved"
+      },
+      {
+        id: "g7_gap2", grade: 7, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g7_pass_gap1", passage_title: "Bài đọc đục lỗ: Lan's Letter to Clara",
+        passage: "Dear Clara, In music classes, we listen to everything from (1) ______ Vietnamese songs to modern pop. I have also started learning how to play the piano. It is a bit difficult, but practising every day is (2) ______ listening to my favourite songs. Our art classes are also very exciting. We use many things (3) ______ watercolours, pastels, and clay. I love these classes because I can (4) ______ myself freely.",
+        gap_order: 2,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (2):",
+        options: ["as enjoyable as", "as enjoyable like", "as enjoyable", "enjoyable"],
+        correct_index: 0,
+        explanation: "Cấu trúc so sánh bằng đầy đủ: 'as + adj + as'.",
+        status: "approved"
+      },
+      {
+        id: "g7_gap3", grade: 7, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Nhận biết",
+        passage_id: "g7_pass_gap1", passage_title: "Bài đọc đục lỗ: Lan's Letter to Clara",
+        passage: "Dear Clara, In music classes, we listen to everything from (1) ______ Vietnamese songs to modern pop. I have also started learning how to play the piano. It is a bit difficult, but practising every day is (2) ______ listening to my favourite songs. Our art classes are also very exciting. We use many things (3) ______ watercolours, pastels, and clay. I love these classes because I can (4) ______ myself freely.",
+        gap_order: 3,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (3):",
+        options: ["similar", "like", "such", "same"],
+        correct_index: 1,
+        explanation: "Dùng 'like' (như là) để liệt kê ví dụ: watercolours, pastels, and clay.",
+        status: "approved"
+      },
+      {
+        id: "g7_gap4", grade: 7, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g7_pass_gap1", passage_title: "Bài đọc đục lỗ: Lan's Letter to Clara",
+        passage: "Dear Clara, In music classes, we listen to everything from (1) ______ Vietnamese songs to modern pop. I have also started learning how to play the piano. It is a bit difficult, but practising every day is (2) ______ listening to my favourite songs. Our art classes are also very exciting. We use many things (3) ______ watercolours, pastels, and clay. I love these classes because I can (4) ______ myself freely.",
+        gap_order: 4,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (4):",
+        options: ["exhibit", "showcase", "grow", "express"],
+        correct_index: 3,
+        explanation: "Cụm từ 'express oneself' nghĩa là thể hiện bản thân.",
+        status: "approved"
+      },
+      {
+        id: "g7_rc1", grade: 7, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g7_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Food",
+        passage: "Viet Nam is the second largest rice exporter in the world (only smaller than India). People in Viet Nam eat the largest quantity of instant noodles in Asia. Spring rolls are the most popular dish in Viet Nam; they aren't usually served as an everyday dish but mostly at a family gathering or an anniversary party. Viet Nam has nearly 200 kinds of cakes with various shapes and tastes. Some of them are not made from butter and flour, like banh chung or banh gai.",
+        prompt: "India ______ in the world.",
+        options: [
+          "is the largest rice exporter",
+          "has the smaller rice production",
+          "is the second largest rice exporter",
+          "eats the most instant noodles"
+        ],
+        correct_index: 0,
+        explanation: "Việt Nam đứng thứ hai, chỉ nhỏ hơn Ấn Độ → Ấn Độ là nước xuất khẩu gạo lớn nhất thế giới.",
+        status: "approved"
+      },
+      {
+        id: "g7_rc2", grade: 7, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g7_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Food",
+        passage: "Viet Nam is the second largest rice exporter in the world (only smaller than India). People in Viet Nam eat the largest quantity of instant noodles in Asia. Spring rolls are the most popular dish in Viet Nam; they aren't usually served as an everyday dish but mostly at a family gathering or an anniversary party. Viet Nam has nearly 200 kinds of cakes with various shapes and tastes. Some of them are not made from butter and flour, like banh chung or banh gai.",
+        prompt: "In Viet Nam, spring rolls are served ______.",
+        options: [
+          "mostly on special occasions",
+          "as an everyday dish",
+          "only to elderly people",
+          "only in summer"
+        ],
+        correct_index: 0,
+        explanation: "Bài đọc nêu nem rán chủ yếu ăn vào dịp sum họp gia đình hoặc lễ kỷ niệm ('special occasions').",
+        status: "approved"
+      },
+      {
+        id: "g7_rc3", grade: 7, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g7_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Food",
+        passage: "Viet Nam is the second largest rice exporter in the world (only smaller than India). People in Viet Nam eat the largest quantity of instant noodles in Asia. Spring rolls are the most popular dish in Viet Nam; they aren't usually served as an everyday dish but mostly at a family gathering or an anniversary party. Viet Nam has nearly 200 kinds of cakes with various shapes and tastes. Some of them are not made from butter and flour, like banh chung or banh gai.",
+        prompt: "The word 'them' in the text refers to ______.",
+        options: ["shapes", "tastes", "cakes", "noodles"],
+        correct_index: 2,
+        explanation: "Câu trước nói về 'nearly 200 kinds of cakes', nên 'Some of them' chỉ các loại bánh ('cakes').",
+        status: "approved"
+      },
+      {
+        id: "g7_w1", grade: 7, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'as': 'Cycling is faster than walking.'",
+        options: [
+          "Walking is not as fast as cycling.",
+          "Walking is as fast as cycling.",
+          "Walking is not as faster as cycling.",
+          "Cycling is not as fast as walking."
+        ],
+        correct_index: 0,
+        explanation: "Đạp xe nhanh hơn đi bộ = Đi bộ không nhanh bằng đạp xe ('not as fast as').",
+        status: "approved"
+      },
+      {
+        id: "g7_w2", grade: 7, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa: 'Her phone is not the same as mine.'",
+        options: [
+          "Her phone is different from mine.",
+          "Her phone is different with mine.",
+          "Her phone is the same from mine.",
+          "Her phone is like mine."
+        ],
+        correct_index: 0,
+        explanation: "'not the same as' = 'different from' (khác với).",
+        status: "approved"
+      },
+      {
+        id: "g7_w3", grade: 7, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa: 'Children should participate in outdoor activities with their parents.'",
+        options: [
+          "Children should take part in outdoor activities with their parents.",
+          "Children should take place in outdoor activities with their parents.",
+          "Children should take care of outdoor activities with their parents.",
+          "Children should take off outdoor activities with their parents."
+        ],
+        correct_index: 0,
+        explanation: "'participate in' = 'take part in' (tham gia vào).",
+        status: "approved"
+      },
+
+      // ===================== KHỐI 8 =====================
+      {
+        id: "g8_p1", grade: 8, topic: "Ngữ âm", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["spri<u class='pron-u'>ng</u>", "bri<u class='pron-u'>ng</u>", "so<u class='pron-u'>ng</u>", "lo<u class='pron-u'>ng</u>evity"],
+        correct_index: 3,
+        explanation: "'longevity' có phần 'ng' phát âm là /ndʒ/ (/n/ + /dʒ/), các từ còn lại là âm mũi /ŋ/.",
+        status: "approved"
+      },
+      {
+        id: "g8_p2", grade: 8, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["play<u class='pron-u'>ed</u>", "watch<u class='pron-u'>ed</u>", "open<u class='pron-u'>ed</u>", "stay<u class='pron-u'>ed</u>"],
+        correct_index: 1,
+        explanation: "Đuôi -ed sau âm /tʃ/ trong 'watched' phát âm là /t/, các từ còn lại phát âm là /d/.",
+        status: "approved"
+      },
+      {
+        id: "g8_vg1", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Bat Trang village is famous ______ its traditional craft of pottery making.",
+        options: ["about", "of", "for", "with"],
+        correct_index: 2,
+        explanation: "Cấu trúc cố định: 'be famous for' (nổi tiếng về).",
+        status: "approved"
+      },
+      {
+        id: "g8_vg2", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Children in the mountainous areas often help their parents ______ cattle after school.",
+        options: ["herd", "take", "plant", "run"],
+        correct_index: 0,
+        explanation: "'herd cattle' nghĩa là chăn thả gia súc.",
+        status: "approved"
+      },
+      {
+        id: "g8_vg3", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "It takes Trung 30 minutes ______ his bike to school every day.",
+        options: ["taking", "to take", "to taking", "take"],
+        correct_index: 1,
+        explanation: "Cấu trúc: 'It takes + O + time + to V'.",
+        status: "approved"
+      },
+      {
+        id: "g8_vg4", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "If you spend too much time on your phone, you ______ have enough time for outdoor activities.",
+        options: ["don't", "aren't", "wouldn't", "won't"],
+        correct_index: 3,
+        explanation: "Câu điều kiện loại 1: If + S + V(hiện tại đơn), S + will/won't + V.",
+        status: "approved"
+      },
+      {
+        id: "g8_vg5", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "The ______ house is the largest building in many villages of ethnic minority groups.",
+        options: ["communal", "community", "communicate", "commune"],
+        correct_index: 0,
+        explanation: "'communal house' nghĩa là nhà rông / nhà sinh hoạt cộng đồng.",
+        status: "approved"
+      },
+      {
+        id: "g8_vg6", grade: 8, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Sắp xếp hội thoại đúng thứ tự:\na. Sure. I'll remember that one. Is there anything else I should know?\nb. Could you tell me a bit about Vietnamese table manners?\nc. Well, you should hand bowls with both hands.\nd. Yes, you should also wait for the host to start eating first.",
+        options: ["b - c - a - d", "a - b - c - d", "c - b - d - a", "b - d - a - c"],
+        correct_index: 0,
+        explanation: "Hỏi phép lịch sự bàn ăn (b) → Gợi ý 1 (c) → Ghi nhớ & hỏi thêm (a) → Gợi ý 2 (d).",
+        status: "approved"
+      },
+      {
+        id: "g8_gap1", grade: 8, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Nhận biết",
+        passage_id: "g8_pass_gap1", passage_title: "Bài đọc đục lỗ: Visit Sa Dec Flower Village!",
+        passage: "Welcome to Sa Dec Flower Village in Dong Thap! It is (1) ______ very famous place in the Mekong Delta. Every year, especially before Tet (Lunar New Year), the village becomes very (2) ______. You can see thousands of flowers like roses, marigolds, and chrysanthemums. You can enjoy (3) ______ the unique atmosphere and buy some beautiful flowers.",
+        gap_order: 1,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (1):",
+        options: ["Ø", "an", "the", "a"],
+        correct_index: 3,
+        explanation: "Trước cụm danh từ đếm được số ít 'very famous place' bắt đầu bằng phụ âm /v/ dùng mạo từ 'a'.",
+        status: "approved"
+      },
+      {
+        id: "g8_gap2", grade: 8, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g8_pass_gap1", passage_title: "Bài đọc đục lỗ: Visit Sa Dec Flower Village!",
+        passage: "Welcome to Sa Dec Flower Village in Dong Thap! It is (1) ______ very famous place in the Mekong Delta. Every year, especially before Tet (Lunar New Year), the village becomes very (2) ______. You can see thousands of flowers like roses, marigolds, and chrysanthemums. You can enjoy (3) ______ the unique atmosphere and buy some beautiful flowers.",
+        gap_order: 2,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (2):",
+        options: ["colour", "colourful", "colourfully", "coloured"],
+        correct_index: 1,
+        explanation: "Sau động từ nối 'becomes very' cần tính từ → 'colourful' (đầy màu sắc).",
+        status: "approved"
+      },
+      {
+        id: "g8_gap3", grade: 8, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g8_pass_gap1", passage_title: "Bài đọc đục lỗ: Visit Sa Dec Flower Village!",
+        passage: "Welcome to Sa Dec Flower Village in Dong Thap! It is (1) ______ very famous place in the Mekong Delta. Every year, especially before Tet (Lunar New Year), the village becomes very (2) ______. You can see thousands of flowers like roses, marigolds, and chrysanthemums. You can enjoy (3) ______ the unique atmosphere and buy some beautiful flowers.",
+        gap_order: 3,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (3):",
+        options: ["see", "to see", "seeing", "sees"],
+        correct_index: 2,
+        explanation: "Cấu trúc 'enjoy + V-ing' → 'enjoy seeing'.",
+        status: "approved"
+      },
+      {
+        id: "g8_rc1", grade: 8, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g8_pass_rc1", passage_title: "Bài đọc hiểu: Mongolian Nomads",
+        passage: "For thousands of years, Mongolians have lived in the countryside and moved from place to place to find fresh grasslands for their animals. Today, about half of the people in Mongolia still live in a ger, a round tent. When winter arrives, the temperature becomes extremely cold, so they stay indoors and survive mainly on horse meat. With new technology, many nomads now use motorbikes and solar panels.",
+        prompt: "Mongolians regularly move from place to place in order to ______.",
+        options: [
+          "find grassland for their livestock",
+          "look for food for their family",
+          "sell their animals and farm products",
+          "visit big cities"
+        ],
+        correct_index: 0,
+        explanation: "Câu 1 nêu rõ: 'moved from place to place to find fresh grasslands for their animals'.",
+        status: "approved"
+      },
+      {
+        id: "g8_rc2", grade: 8, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g8_pass_rc1", passage_title: "Bài đọc hiểu: Mongolian Nomads",
+        passage: "For thousands of years, Mongolians have lived in the countryside and moved from place to place to find fresh grasslands for their animals. Today, about half of the people in Mongolia still live in a ger, a round tent. When winter arrives, the temperature becomes extremely cold, so they stay indoors and survive mainly on horse meat. With new technology, many nomads now use motorbikes and solar panels.",
+        prompt: "How many Mongolians still live in gers?",
+        options: ["About 50 percent", "About 40 percent", "More than 50 percent", "About 60 percent"],
+        correct_index: 0,
+        explanation: "'about half of the people' = khoảng 50% dân số.",
+        status: "approved"
+      },
+      {
+        id: "g8_rc3", grade: 8, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Nhận biết",
+        passage_id: "g8_pass_rc1", passage_title: "Bài đọc hiểu: Mongolian Nomads",
+        passage: "For thousands of years, Mongolians have lived in the countryside and moved from place to place to find fresh grasslands for their animals. Today, about half of the people in Mongolia still live in a ger, a round tent. When winter arrives, the temperature becomes extremely cold, so they stay indoors and survive mainly on horse meat. With new technology, many nomads now use motorbikes and solar panels.",
+        prompt: "What is the Mongolians' main food in winter?",
+        options: ["airag", "sheep meat", "goat meat", "horse meat"],
+        correct_index: 3,
+        explanation: "Bài đọc nêu: 'they stay indoors and survive mainly on horse meat'.",
+        status: "approved"
+      },
+      {
+        id: "g8_w1", grade: 8, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'Unless': 'You will be late if you don't hurry up.'",
+        options: [
+          "Unless you hurry up, you will be late.",
+          "Unless you don't hurry up, you will be late.",
+          "Unless you hurry up, you won't be late.",
+          "Unless you will hurry up, you are late."
+        ],
+        correct_index: 0,
+        explanation: "'Unless = If ... not' nên bỏ 'don't': Unless you hurry up, you will be late.",
+        status: "approved"
+      },
+      {
+        id: "g8_w2", grade: 8, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa: 'No other house in the village is as tall as the communal house.'",
+        options: [
+          "The communal house is the tallest house in the village.",
+          "The communal house is taller house in the village.",
+          "The communal house is the most tall house in the village.",
+          "The communal house is as tall as the village."
+        ],
+        correct_index: 0,
+        explanation: "Chuyển từ so sánh không bằng sang so sánh nhất với tính từ ngắn: 'the tallest'.",
+        status: "approved"
+      },
+      {
+        id: "g8_w3", grade: 8, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'keen': 'My sister loves collecting stamps in her free time.'",
+        options: [
+          "My sister is keen on collecting stamps in her free time.",
+          "My sister is keen in collecting stamps in her free time.",
+          "My sister is keen on collect stamps in her free time.",
+          "My sister keen on collecting stamps in her free time."
+        ],
+        correct_index: 0,
+        explanation: "Cấu trúc 'be keen on + V-ing' = yêu thích làm gì.",
+        status: "approved"
+      },
+
+      // ===================== KHỐI 9 =====================
+      {
+        id: "g9_p1", grade: 9, topic: "Ngữ âm", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["mi<u class='pron-u'>l</u>k", "fo<u class='pron-u'>l</u>k", "wa<u class='pron-u'>l</u>k", "ta<u class='pron-u'>l</u>k"],
+        correct_index: 0,
+        explanation: "'milk' phát âm rõ âm /l/, trong khi 'folk', 'walk', 'talk' có âm 'l' câm.",
+        status: "approved"
+      },
+      {
+        id: "g9_p2", grade: 9, topic: "Ngữ âm", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:",
+        options: ["<u class='pron-u'>e</u>legant", "sp<u class='pron-u'>e</u>cial", "<u class='pron-u'>e</u>mail", "n<u class='pron-u'>e</u>twork"],
+        correct_index: 2,
+        explanation: "'email' phát âm là /iː/, còn 'elegant', 'special', 'network' phát âm là /e/.",
+        status: "approved"
+      },
+      {
+        id: "g9_vg1", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "We visited a small village where people still go ______ even in winter.",
+        options: ["barefoot", "basic", "communal", "ancient"],
+        correct_index: 0,
+        explanation: "'go barefoot' nghĩa là đi chân trần.",
+        status: "approved"
+      },
+      {
+        id: "g9_vg2", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Nhận biết",
+        prompt: "In Vietnam's past, many families grew ______ which becomes sticky when cooked.",
+        options: ["white rice", "green beans", "glutinous rice", "corn"],
+        correct_index: 2,
+        explanation: "'glutinous rice' nghĩa là gạo nếp (dẻo/dính khi nấu chín).",
+        status: "approved"
+      },
+      {
+        id: "g9_vg3", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "She finally ______ with a solution to the problem after hours of discussion.",
+        options: ["came back", "came down", "came over", "came up"],
+        correct_index: 3,
+        explanation: "Cụm động từ 'come up with' nghĩa là nảy ra (ý tưởng, giải pháp).",
+        status: "approved"
+      },
+      {
+        id: "g9_vg4", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "You should avoid ______ too much sugar if you want to lose weight.",
+        options: ["eat", "to eat", "eating", "ate"],
+        correct_index: 2,
+        explanation: "Cấu trúc 'avoid + V-ing' (tránh làm gì).",
+        status: "approved"
+      },
+      {
+        id: "g9_vg5", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Thông hiểu",
+        prompt: "We ______ this historic site several times, but it still amazes us.",
+        options: ["visited", "have visited", "visit", "are visiting"],
+        correct_index: 1,
+        explanation: "Có 'several times' (nhiều lần, diễn tả trải nghiệm) → dùng thì Hiện tại hoàn thành 'have visited'.",
+        status: "approved"
+      },
+      {
+        id: "g9_vg6", grade: 9, topic: "Từ vựng & Ngữ pháp", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Sắp xếp hội thoại đúng thứ tự:\na. Charles: I promise I'll buy you a new one tomorrow.\nb. Anna: Oh no! That was my favorite vase.\nc. Charles: I am terribly sorry for breaking your vase.\nd. Anna: Alright, but please be more careful next time.",
+        options: ["c - b - a - d", "c - a - b - d", "b - c - a - d", "a - b - d - c"],
+        correct_index: 0,
+        explanation: "Xin lỗi (c) → Phản ứng tiếc nuối (b) → Hứa đền bù (a) → Chấp nhận & nhắc nhở (d).",
+        status: "approved"
+      },
+      {
+        id: "g9_gap1", grade: 9, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Nhận biết",
+        passage_id: "g9_pass_gap1", passage_title: "Bài đọc đục lỗ: Community Exhibition",
+        passage: "Our school is pleased to announce (1) ______ exhibition introducing changes in Vietnamese lifestyles from the past to the present. Through photos, videos, interviews, and real objects, the exhibition aims to help students develop a deeper (2) ______ of traditional values. Visitors are encouraged to join the event and reflect (3) ______ the balance between tradition and change.",
+        gap_order: 1,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (1):",
+        options: ["a", "Ø (no article)", "the", "an"],
+        correct_index: 3,
+        explanation: "'exhibition' bắt đầu bằng nguyên âm /e/ và được nhắc đến lần đầu → dùng 'an'.",
+        status: "approved"
+      },
+      {
+        id: "g9_gap2", grade: 9, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g9_pass_gap1", passage_title: "Bài đọc đục lỗ: Community Exhibition",
+        passage: "Our school is pleased to announce (1) ______ exhibition introducing changes in Vietnamese lifestyles from the past to the present. Through photos, videos, interviews, and real objects, the exhibition aims to help students develop a deeper (2) ______ of traditional values. Visitors are encouraged to join the event and reflect (3) ______ the balance between tradition and change.",
+        gap_order: 2,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (2):",
+        options: ["understand", "understanding", "understood", "understandable"],
+        correct_index: 1,
+        explanation: "Sau 'a deeper' cần danh từ → 'understanding' (sự thấu hiểu).",
+        status: "approved"
+      },
+      {
+        id: "g9_gap3", grade: 9, topic: "Đọc hiểu", q_type: "gap_filling", difficulty: "Thông hiểu",
+        passage_id: "g9_pass_gap1", passage_title: "Bài đọc đục lỗ: Community Exhibition",
+        passage: "Our school is pleased to announce (1) ______ exhibition introducing changes in Vietnamese lifestyles from the past to the present. Through photos, videos, interviews, and real objects, the exhibition aims to help students develop a deeper (2) ______ of traditional values. Visitors are encouraged to join the event and reflect (3) ______ the balance between tradition and change.",
+        gap_order: 3,
+        prompt: "Chọn từ thích hợp điền vào chỗ trống (3):",
+        options: ["on", "to", "with", "at"],
+        correct_index: 0,
+        explanation: "Cụm động từ 'reflect on' nghĩa là suy ngẫm về.",
+        status: "approved"
+      },
+      {
+        id: "g9_rc1", grade: 9, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g9_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Family Meals",
+        passage: "For Vietnamese people, the family meal is a key part of their culture. Unlike Western meals where courses are served one by one, all Vietnamese dishes are placed on a round tray in the center at the same time. During the meal, table manners are highly valued. The younger members should wait for the elders to eat first and must invite them politely to start eating. The atmosphere at the dinner table is usually lively.",
+        prompt: "What is the passage mainly about?",
+        options: [
+          "The cultural importance and features of Vietnamese meals.",
+          "The nutritional value of Vietnamese rice.",
+          "How to cook a traditional Vietnamese dinner.",
+          "The differences between Western and Asian tableware."
+        ],
+        correct_index: 0,
+        explanation: "Đoạn văn trình bày tầm quan trọng văn hóa và đặc điểm của bữa cơm gia đình Việt.",
+        status: "approved"
+      },
+      {
+        id: "g9_rc2", grade: 9, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g9_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Family Meals",
+        passage: "For Vietnamese people, the family meal is a key part of their culture. Unlike Western meals where courses are served one by one, all Vietnamese dishes are placed on a round tray in the center at the same time. During the meal, table manners are highly valued. The younger members should wait for the elders to eat first and must invite them politely to start eating. The atmosphere at the dinner table is usually lively.",
+        prompt: "The word 'them' in the passage refers to ______.",
+        options: ["younger members", "chopsticks", "common bowls", "the elders"],
+        correct_index: 3,
+        explanation: "'wait for the elders ... and invite them politely' → 'them' chỉ người lớn tuổi ('the elders').",
+        status: "approved"
+      },
+      {
+        id: "g9_rc3", grade: 9, topic: "Đọc hiểu", q_type: "reading_comp", difficulty: "Thông hiểu",
+        passage_id: "g9_pass_rc1", passage_title: "Bài đọc hiểu: Vietnamese Family Meals",
+        passage: "For Vietnamese people, the family meal is a key part of their culture. Unlike Western meals where courses are served one by one, all Vietnamese dishes are placed on a round tray in the center at the same time. During the meal, table manners are highly valued. The younger members should wait for the elders to eat first and must invite them politely to start eating. The atmosphere at the dinner table is usually lively.",
+        prompt: "The word 'lively' in the passage is OPPOSITE in meaning to ______.",
+        options: ["quiet", "exciting", "noisy", "happy"],
+        correct_index: 0,
+        explanation: "'lively' (sôi nổi, rộn ràng) trái nghĩa với 'quiet' (trầm lắng, yên ắng).",
+        status: "approved"
+      },
+      {
+        id: "g9_w1", grade: 9, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'turn': 'He refused the job offer because it was too far from his home.'",
+        options: [
+          "He turned down the job offer because it was too far from his home.",
+          "He turned off the job offer because it was too far from his home.",
+          "He turned up the job offer because it was too far from his home.",
+          "He turned on the job offer because it was too far from his home."
+        ],
+        correct_index: 0,
+        explanation: "Cụm động từ 'turn down' = 'refuse' (từ chối).",
+        status: "approved"
+      },
+      {
+        id: "g9_w2", grade: 9, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'for': 'We started learning at Da Nang lower secondary school 9 years ago.'",
+        options: [
+          "We have learnt at Da Nang lower secondary school for 9 years.",
+          "We learnt at Da Nang lower secondary school for 9 years.",
+          "We have started learning at Da Nang lower secondary school for 9 years.",
+          "We are learning at Da Nang lower secondary school for 9 years."
+        ],
+        correct_index: 0,
+        explanation: "Chuyển từ 'started V-ing ... ago' sang Hiện tại hoàn thành với 'for + khoảng thời gian'.",
+        status: "approved"
+      },
+      {
+        id: "g9_w3", grade: 9, topic: "Viết", q_type: "standard", difficulty: "Vận dụng",
+        prompt: "Chọn câu viết lại đúng nghĩa với 'AVOIDS': 'My mother doesn't like travelling during the rush hour.'",
+        options: [
+          "My mother avoids travelling during the rush hour.",
+          "My mother avoids to travel during the rush hour.",
+          "My mother avoids travel during the rush hour.",
+          "My mother avoid travelling during the rush hour."
+        ],
+        correct_index: 0,
+        explanation: "Cấu trúc 'avoid + V-ing', chủ ngữ số ít 'My mother' → 'avoids travelling'.",
+        status: "approved"
+      },
+    ];
+
+    // =========================================================================
+    // THUẬT TOÁN TRỘN FISHER-YATES THEO ĐÚNG QUY TẮC 3 DẠNG BÀI
+    // - gap_filling: giữ nguyên thứ tự gap_order, CHỈ đảo 4 đáp án A/B/C/D
+    // - reading_comp: đảo thứ tự câu trong cùng bài đọc + đảo 4 đáp án
+    // - standard: đảo cả vị trí câu hỏi + đảo 4 đáp án
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function shuffleQuestionOptions(q) {
+      const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct_index }));
+      const shuffled = shuffleArray(indexed);
+      return {
+        ...q,
+        options: shuffled.map((item) => item.text),
+        correct_index: shuffled.findIndex((item) => item.isCorrect),
+      };
+    }
+
+    function prepareQuizQuestions(rawQuestions, limit = null) {
+      const standards = [];
+      const gapGroups = {};
+      const rcGroups = {};
+
+      rawQuestions.forEach((q) => {
+        const type = q.q_type || "standard";
+        if (type === "gap_filling" && q.passage_id) {
+          if (!gapGroups[q.passage_id]) gapGroups[q.passage_id] = [];
+          gapGroups[q.passage_id].push(q);
+        } else if (type === "reading_comp" && q.passage_id) {
+          if (!rcGroups[q.passage_id]) rcGroups[q.passage_id] = [];
+          rcGroups[q.passage_id].push(q);
+        } else {
+          standards.push(q);
+        }
+      });
+
+      const blocks = [];
+      // 1. Standard: đảo từng câu & đảo đáp án
+      shuffleArray(standards).forEach((q) => {
+        blocks.push([shuffleQuestionOptions(q)]);
+      });
+      // 2. Gap filling: giữ nguyên thứ tự gap_order, CHỈ đảo đáp án
+      Object.values(gapGroups).forEach((group) => {
+        const sorted = [...group].sort((a, b) => (a.gap_order || 0) - (b.gap_order || 0));
+        blocks.push(sorted.map(shuffleQuestionOptions));
+      });
+      // 3. Reading comp: đảo vị trí câu trong bài & đảo đáp án
+      Object.values(rcGroups).forEach((group) => {
+        const shuffledGroup = shuffleArray(group);
+        blocks.push(shuffledGroup.map(shuffleQuestionOptions));
+      });
+
+      // Xáo trộn các block độc lập với nhau để bài kiểm tra tổng hợp sinh động
+      const mixedBlocks = shuffleArray(blocks);
+      const flattened = mixedBlocks.flat();
+      if (limit && flattened.length > limit) {
+        return flattened.slice(0, limit);
+      }
+      return flattened;
+    }
+
+    // =========================================================================
+    // STORAGE LAYER (TỰ ĐỘNG CHẠY SUPABASE NẾU CÓ KEY, HOẶC LOCALSTORAGE)
+    // =========================================================================
+    const LS_KEYS = {
+      students: "lhp_students_v3",
+      questions: "lhp_questions_v3",
+      attempts: "lhp_attempts_v3",
+      assignments: "lhp_assignments_v3",
+      geminiKey: "lhp_admin_gemini_key",
+    };
+
+    const StorageAPI = {
+      isCloud: !!supabaseClient,
+      async loadAll() {
+        if (supabaseClient) {
+          try {
+            const [sRes, qRes, aRes, asRes] = await Promise.all([
+              supabaseClient.from("lhp_students").select("*"),
+              supabaseClient.from("lhp_questions").select("*"),
+              supabaseClient.from("lhp_attempts").select("*").order("created_at", { ascending: false }),
+              supabaseClient.from("lhp_assignments").select("*").order("created_at", { ascending: false }),
+            ]);
+            let students = sRes.data || [];
+            let questions = qRes.data || [];
+            if (students.length === 0) {
+              await supabaseClient.from("lhp_students").upsert(DEMO_STUDENTS);
+              students = DEMO_STUDENTS;
+            }
+            if (questions.length === 0) {
+              await supabaseClient.from("lhp_questions").upsert(SEED_QUESTIONS);
+              questions = SEED_QUESTIONS;
+            }
+            return {
+              students,
+              questions: questions.filter((q) => q.topic !== "Nghe hiểu" && q.topic !== "Listening"),
+              attempts: aRes.data || [],
+              assignments: asRes.data || [],
+            };
+          } catch (err) {
+            console.error("Supabase load error, fallback local:", err);
+          }
+        }
+        const getLS = (k, def) => {
+          try {
+            const v = localStorage.getItem(k);
+            return v ? JSON.parse(v) : def;
+          } catch { return def; }
+        };
+        const students = getLS(LS_KEYS.students, DEMO_STUDENTS);
+        const questions = getLS(LS_KEYS.questions, SEED_QUESTIONS).filter(
+          (q) => q.topic !== "Nghe hiểu" && q.topic !== "Listening"
+        );
+        const attempts = getLS(LS_KEYS.attempts, []);
+        const assignments = getLS(LS_KEYS.assignments, [
+          { id: "as_1", title: "Ôn tập CKI – Từ vựng & Ngữ pháp", grade: 7, class_name: "7B1", topic: "Từ vựng & Ngữ pháp", question_count: 6, due_date: "2026-12-20" },
+          { id: "as_2", title: "Luyện Đọc hiểu & Đục lỗ CKI", grade: 9, class_name: "9D3", topic: "Đọc hiểu", question_count: 6, due_date: "2026-12-20" },
+        ]);
+        localStorage.setItem(LS_KEYS.students, JSON.stringify(students));
+        localStorage.setItem(LS_KEYS.questions, JSON.stringify(questions));
+        localStorage.setItem(LS_KEYS.assignments, JSON.stringify(assignments));
+        return { students, questions, attempts, assignments };
+      },
+      async saveStudent(student, allStudents) {
+        localStorage.setItem(LS_KEYS.students, JSON.stringify(allStudents));
+        if (supabaseClient) await supabaseClient.from("lhp_students").upsert(student);
+      },
+      async saveAttempt(attempt, allAttempts) {
+        localStorage.setItem(LS_KEYS.attempts, JSON.stringify(allAttempts));
+        if (supabaseClient) await supabaseClient.from("lhp_attempts").insert(attempt);
+      },
+      async saveQuestion(q, allQuestions) {
+        localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
+        if (supabaseClient) await supabaseClient.from("lhp_questions").upsert(q);
+      },
+      async deleteQuestion(id, allQuestions) {
+        localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
+        if (supabaseClient) await supabaseClient.from("lhp_questions").delete().eq("id", id);
+      },
+      async saveAssignment(asg, allAssignments) {
+        localStorage.setItem(LS_KEYS.assignments, JSON.stringify(allAssignments));
+        if (supabaseClient) await supabaseClient.from("lhp_assignments").upsert(asg);
+      },
+      async syncSeedQuestions(mergedQuestions) {
+        localStorage.setItem(LS_KEYS.questions, JSON.stringify(mergedQuestions));
+        if (supabaseClient) await supabaseClient.from("lhp_questions").upsert(SEED_QUESTIONS);
+      }
+    };
+
+    // =========================================================================
+    // COMPONENT CHÍNH
+    // =========================================================================
+    function App() {
+      const [loading, setLoading] = useState(true);
+      const [students, setStudents] = useState([]);
+      const [questions, setQuestions] = useState([]);
+      const [attempts, setAttempts] = useState([]);
+      const [assignments, setAssignments] = useState([]);
+
+      const [session, setSession] = useState(null); // { role: 'student' | 'admin', studentId?: string }
+      const [activeTab, setActiveTab] = useState("home");
+
+      // Quiz state
+      const [quizConfig, setQuizConfig] = useState(null);
+      const [quizQuestions, setQuizQuestions] = useState([]);
+      const [currentIdx, setCurrentIdx] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [quizFinished, setQuizFinished] = useState(false);
+      const [quizResult, setQuizResult] = useState(null);
+      const [timeLeft, setTimeLeft] = useState(null);
+
+      // Auth form state
+      const [authMode, setAuthMode] = useState("login"); // login | register | admin
+      const [codeInput, setCodeInput] = useState("");
+      const [regName, setRegName] = useState("");
+      const [regClass, setRegClass] = useState("7B1");
+      const [regGrade, setRegGrade] = useState(7);
+      const [regAvatar, setRegAvatar] = useState("🦊");
+      const [adminPass, setAdminPass] = useState("");
+      const [authError, setAuthError] = useState("");
+
+      // Leaderboard filters
+      const [lbScope, setLbScope] = useState("all"); // all | class
+      const [lbTime, setLbTime] = useState("all"); // week | month | all
+
+      // Admin state
+      const [adminTab, setAdminTab] = useState("overview");
+      const [filterGrade, setFilterGrade] = useState("all");
+      const [filterTopic, setFilterTopic] = useState("all");
+      const [filterType, setFilterType] = useState("all");
+      const [geminiKey, setGeminiKey] = useState(localStorage.getItem(LS_KEYS.geminiKey) || "");
+      const [aiGrade, setAiGrade] = useState(7);
+      const [aiTopic, setAiTopic] = useState("Từ vựng & Ngữ pháp");
+      const [aiType, setAiType] = useState("standard");
+      const [aiCount, setAiCount] = useState(3);
+      const [aiContext, setAiContext] = useState("");
+      const [aiLoading, setAiLoading] = useState(false);
+      const [aiMsg, setAiMsg] = useState("");
+
+      // New assignment form
+      const [asgTitle, setAsgTitle] = useState("");
+      const [asgGrade, setAsgGrade] = useState(7);
+      const [asgClass, setAsgClass] = useState("7B1");
+      const [asgTopic, setAsgTopic] = useState("Từ vựng & Ngữ pháp");
+      const [asgCount, setAsgCount] = useState(6);
+      const [asgDue, setAsgDue] = useState("2026-12-25");
+
+      // Edit question modal
+      const [editingQ, setEditingQ] = useState(null);
+
+      useEffect(() => {
+        StorageAPI.loadAll().then((data) => {
+          setStudents(data.students);
+          setQuestions(data.questions);
+          setAttempts(data.attempts);
+          setAssignments(data.assignments);
+          setLoading(false);
+        });
+      }, []);
+
+      // Timer for exam mode
+      useEffect(() => {
+        if (!quizConfig || quizFinished || timeLeft === null) return;
+        if (timeLeft <= 0) {
+          finishQuiz();
+          return;
+        }
+        const t = setTimeout(() => setTimeLeft((s) => s - 1), 1000);
+        return () => clearTimeout(t);
+      }, [timeLeft, quizFinished, quizConfig]);
+
+      const currentStudent = useMemo(() => {
+        if (session?.role !== "student") return null;
+        return students.find((s) => s.id === session.studentId) || null;
+      }, [session, students]);
+
+      const approvedQuestions = useMemo(
+        () => questions.filter((q) => q.status === "approved"),
+        [questions]
+      );
+
+      // Phân tích chủ đề yếu của học sinh hiện tại
+      const studentStats = useMemo(() => {
+        if (!currentStudent) return { attempts: [], weakTopics: [], avgScore: 0 };
+        const myAttempts = attempts.filter((a) => a.student_id === currentStudent.id);
+        const wrongCountByTopic = {};
+        myAttempts.forEach((a) => {
+          const wt = a.wrong_topics || {};
+          Object.entries(wt).forEach(([t, c]) => {
+            wrongCountByTopic[t] = (wrongCountByTopic[t] || 0) + c;
+          });
+        });
+        const weakTopics = Object.entries(wrongCountByTopic)
+          .sort((a, b) => b[1] - a[1])
+          .map(([topic, count]) => ({ topic, count }));
+        const totalScore = myAttempts.reduce((acc, a) => acc + (a.total ? (a.score / a.total) * 10 : 0), 0);
+        const avgScore = myAttempts.length ? (totalScore / myAttempts.length).toFixed(1) : "0.0";
+        return { attempts: myAttempts, weakTopics, avgScore };
+      }, [currentStudent, attempts]);
+
+      // Bảng xếp hạng (có lọc lớp & thời gian)
+      const leaderboardData = useMemo(() => {
+        const now = Date.now();
+        const msWeek = 7 * 86400 * 1000;
+        const msMonth = 30 * 86400 * 1000;
+
+        let list = students.map((s) => {
+          let periodXp = s.xp || 0;
+          if (lbTime !== "all") {
+            const cutoff = lbTime === "week" ? now - msWeek : now - msMonth;
+            periodXp = attempts
+              .filter((a) => a.student_id === s.id && new Date(a.created_at).getTime() >= cutoff)
+              .reduce((sum, a) => sum + (a.xp_earned || 0), 0);
+          }
+          const myAtt = attempts.filter((a) => a.student_id === s.id);
+          return { ...s, displayXp: periodXp, attemptCount: myAtt.length };
+        });
+
+        if (lbScope === "class" && currentStudent) {
+          list = list.filter((s) => s.class_name.toLowerCase() === currentStudent.class_name.toLowerCase());
+        }
+        return list.sort((a, b) => b.displayXp - a.displayXp);
+      }, [students, attempts, lbScope, lbTime, currentStudent]);
+
+      // --- AUTH HANDLERS ---
+      const handleStudentLogin = (codeVal) => {
+        const clean = (codeVal || codeInput).trim().toUpperCase();
+        const found = students.find((s) => s.code.toUpperCase() === clean);
+        if (!found) {
+          setAuthError("Không tìm thấy mã học sinh này. Hãy kiểm tra lại hoặc tạo tài khoản mới!");
+          return;
+        }
+        setAuthError("");
+        setSession({ role: "student", studentId: found.id });
+        setActiveTab("home");
+      };
+
+      const handleStudentRegister = async (e) => {
+        e.preventDefault();
+        if (!regName.trim() || !regClass.trim()) {
+          setAuthError("Vui lòng nhập đầy đủ Họ tên và Lớp!");
+          return;
+        }
+        const autoCode =
+          "HS" +
+          regClass.trim().toUpperCase().replace(/\s+/g, "") +
+          Math.floor(100 + Math.random() * 899);
+        const newStu = {
+          id: "stu_" + Date.now(),
+          code: autoCode,
+          name: regName.trim(),
+          class_name: regClass.trim().toUpperCase(),
+          grade: Number(regGrade),
+          avatar: regAvatar,
+          xp: 0,
+          mastered_ids: [],
+          created_at: new Date().toISOString(),
+        };
+        const updated = [...students, newStu];
+        setStudents(updated);
+        await StorageAPI.saveStudent(newStu, updated);
+        setAuthError("");
+        alert(`Tạo tài khoản thành công!\nMã đăng nhập của em là: ${autoCode}\n(Hãy ghi lại mã này để đăng nhập lần sau nhé!)`);
+        setSession({ role: "student", studentId: newStu.id });
+        setActiveTab("home");
+      };
+
+      const handleAdminLogin = (e) => {
+        e.preventDefault();
+        if (adminPass.trim() === SUPER_ADMIN_PASSCODE) {
+          setAuthError("");
+          setSession({ role: "admin" });
+          setAdminTab("overview");
+        } else {
+          setAuthError("Mã Super Admin không chính xác!");
+        }
+      };
+
+      // --- QUIZ ENGINE ---
+      const startQuiz = ({ mode, topic = null, limit = null, timedSeconds = null, title }) => {
+        if (!currentStudent) return;
+        let pool = approvedQuestions.filter((q) => Number(q.grade) === Number(currentStudent.grade));
+        if (topic) {
+          pool = pool.filter((q) => q.topic === topic);
+        } else if (mode === "weak") {
+          const weakList = studentStats.weakTopics.map((w) => w.topic);
+          if (weakList.length > 0) {
+            pool = pool.filter((q) => weakList.includes(q.topic));
+          }
+        }
+        if (pool.length === 0) {
+          alert("Chưa có câu hỏi phù hợp trong ngân hàng cho mục này!");
+          return;
+        }
+        const prepared = prepareQuizQuestions(pool, limit);
+        setQuizConfig({ mode, topic, limit, timedSeconds, title });
+        setQuizQuestions(prepared);
+        setCurrentIdx(0);
+        setAnswers({});
+        setQuizFinished(false);
+        setQuizResult(null);
+        setTimeLeft(timedSeconds);
+        setActiveTab("quiz");
+      };
+
+      const handleSelectOption = (qId, optIdx) => {
+        if (quizFinished) return;
+        setAnswers((prev) => ({ ...prev, [qId]: optIdx }));
+      };
+
+      const finishQuiz = async () => {
+        if (quizFinished || !currentStudent) return;
+        let correctCount = 0;
+        let newlyMastered = [];
+        const wrongTopics = {};
+        const prevMastered = new Set(currentStudent.mastered_ids || []);
+
+        quizQuestions.forEach((q) => {
+          const chosen = answers[q.id];
+          if (chosen === q.correct_index) {
+            correctCount++;
+            // CHỐNG GIAN LẬN XP: chỉ cộng điểm lần ĐẦU TIÊN trả lời đúng câu hỏi này
+            if (!prevMastered.has(q.id)) {
+              newlyMastered.push(q.id);
+              prevMastered.add(q.id);
+            }
+          } else {
+            wrongTopics[q.topic] = (wrongTopics[q.topic] || 0) + 1;
+          }
+        });
+
+        const xpPerQ = quizConfig?.mode === "exam" ? 15 : 10;
+        const xpEarned = newlyMastered.length * xpPerQ;
+
+        const updatedStudent = {
+          ...currentStudent,
+          xp: (currentStudent.xp || 0) + xpEarned,
+          mastered_ids: Array.from(prevMastered),
+        };
+        const updatedStudents = students.map((s) => (s.id === updatedStudent.id ? updatedStudent : s));
+        setStudents(updatedStudents);
+        await StorageAPI.saveStudent(updatedStudent, updatedStudents);
+
+        const newAttempt = {
+          id: "att_" + Date.now(),
+          student_id: currentStudent.id,
+          student_name: currentStudent.name,
+          class_name: currentStudent.class_name,
+          grade: currentStudent.grade,
+          mode: quizConfig?.title || "Luyện tập",
+          topic: quizConfig?.topic || "Tổng hợp",
+          score: correctCount,
+          total: quizQuestions.length,
+          xp_earned: xpEarned,
+          wrong_topics: wrongTopics,
+          created_at: new Date().toISOString(),
+        };
+        const updatedAttempts = [newAttempt, ...attempts];
+        setAttempts(updatedAttempts);
+        await StorageAPI.saveAttempt(newAttempt, updatedAttempts);
+
+        setQuizResult({
+          correctCount,
+          total: quizQuestions.length,
+          xpEarned,
+          newlyMasteredCount: newlyMastered.length,
+          wrongTopics,
+        });
+        setQuizFinished(true);
+      };
+
+      // --- ADMIN FUNCTIONS ---
+      const handleApproveQuestion = async (q) => {
+        const updatedQ = { ...q, status: q.status === "approved" ? "pending" : "approved" };
+        const updatedList = questions.map((item) => (item.id === q.id ? updatedQ : item));
+        setQuestions(updatedList);
+        await StorageAPI.saveQuestion(updatedQ, updatedList);
+      };
+
+      const handleDeleteQuestion = async (id) => {
+        if (!confirm("Bạn chắc chắn muốn xóa câu hỏi này?")) return;
+        const updatedList = questions.filter((q) => q.id !== id);
+        setQuestions(updatedList);
+        await StorageAPI.deleteQuestion(id, updatedList);
+      };
+
+      const handleSaveEditedQuestion = async (e) => {
+        e.preventDefault();
+        const exists = questions.some((q) => q.id === editingQ.id);
+        const updatedList = exists
+          ? questions.map((q) => (q.id === editingQ.id ? editingQ : q))
+          : [editingQ, ...questions];
+        setQuestions(updatedList);
+        await StorageAPI.saveQuestion(editingQ, updatedList);
+        setEditingQ(null);
+      };
+
+      const handleSyncSeed = async () => {
+        const existingIds = new Set(questions.map((q) => q.id));
+        const toAdd = SEED_QUESTIONS.filter((q) => !existingIds.has(q.id));
+        const merged = [...questions, ...toAdd];
+        setQuestions(merged);
+        await StorageAPI.syncSeedQuestions(merged);
+        alert(`Đã đồng bộ bộ câu hỏi chuẩn 4 khối! (Thêm mới ${toAdd.length} câu, tổng ${merged.length} câu).`);
+      };
+
+      const handleCreateAssignment = async (e) => {
+        e.preventDefault();
+        if (!asgTitle.trim()) return;
+        const newAsg = {
+          id: "as_" + Date.now(),
+          title: asgTitle.trim(),
+          grade: Number(asgGrade),
+          class_name: asgClass.trim().toUpperCase(),
+          topic: asgTopic,
+          question_count: Number(asgCount),
+          due_date: asgDue,
+          created_at: new Date().toISOString(),
+        };
+        const updated = [newAsg, ...assignments];
+        setAssignments(updated);
+        await StorageAPI.saveAssignment(newAsg, updated);
+        setAsgTitle("");
+        alert("Đã giao nhiệm vụ cho lớp " + newAsg.class_name + "!");
+      };
+
+      const handleExportCSV = () => {
+        const headers = ["Mã HS", "Họ tên", "Lớp", "Khối", "Tổng XP", "Số lượt làm bài", "Điểm TB (/10)", "Chủ đề yếu nhất"];
+        const rows = students.map((s) => {
+          const myA = attempts.filter((a) => a.student_id === s.id);
+          const avg = myA.length
+            ? (myA.reduce((acc, a) => acc + (a.total ? (a.score / a.total) * 10 : 0), 0) / myA.length).toFixed(1)
+            : "0.0";
+          const wt = {};
+          myA.forEach((a) => Object.entries(a.wrong_topics || {}).forEach(([k, v]) => (wt[k] = (wt[k] || 0) + v)));
+          const weakest = Object.entries(wt).sort((a, b) => b[1] - a[1])[0]?.[0] || "Chưa có";
+          return [s.code, s.name, s.class_name, s.grade, s.xp || 0, myA.length, avg, weakest];
+        });
+        const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `LHPBATTLE_BaoCao_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      };
+
+      const handleAIGenerate = async () => {
+        if (!geminiKey.trim()) {
+          setAiMsg("Vui lòng nhập Gemini API Key (miễn phí tại aistudio.google.com) để dùng AI tạo câu hỏi.");
+          return;
+        }
+        localStorage.setItem(LS_KEYS.geminiKey, geminiKey.trim());
+        setAiLoading(true);
+        setAiMsg("");
+        try {
+          const promptText = `Bạn là giáo viên Tiếng Anh THCS Việt Nam. Hãy tạo đúng ${aiCount} câu hỏi trắc nghiệm Tiếng Anh lớp ${aiGrade}, chủ đề "${aiTopic}", dạng "${aiType}" (TUYỆT ĐỐI KHÔNG tạo câu hỏi Nghe/Listening).
+Bám sát nội dung trọng tâm sau (nếu có): ${aiContext || "Đề cương ôn tập cuối học kì I Tiếng Anh lớp " + aiGrade}.
+Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không giải thích thừa) gồm các object có cấu trúc:
+{
+  "difficulty": "Nhận biết" | "Thông hiểu" | "Vận dụng",
+  "passage_title": "(chỉ điền nếu là gap_filling hoặc reading_comp, nếu không để null)",
+  "passage": "(đoạn văn tiếng Anh nếu là gap_filling hoặc reading_comp, nếu không để null)",
+  "gap_order": 1 (chỉ điền số thứ tự 1,2,3... nếu là gap_filling, nếu không để null),
+  "prompt": "Nội dung câu hỏi",
+  "options": ["Đáp án 1", "Đáp án 2", "Đáp án 3", "Đáp án 4"],
+  "correct_index": 0,
+  "explanation": "Giải thích ngắn gọn, dễ hiểu bằng tiếng Việt"
+}`;
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey.trim()}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] }),
+            }
+          );
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const cleaned = raw.replace(/```json|```/g, "").trim();
+          const parsed = JSON.parse(cleaned);
+          const pid = aiType !== "standard" ? "ai_pass_" + Date.now() : null;
+          const newItems = parsed.map((item, idx) => ({
+            id: `ai_${Date.now()}_${idx}`,
+            grade: Number(aiGrade),
+            topic: aiTopic,
+            q_type: aiType,
+            difficulty: item.difficulty || "Thông hiểu",
+            passage_id: pid,
+            passage_title: item.passage_title || null,
+            passage: item.passage || null,
+            gap_order: aiType === "gap_filling" ? item.gap_order || idx + 1 : null,
+            prompt: item.prompt,
+            options: item.options,
+            correct_index: Number(item.correct_index) || 0,
+            explanation: item.explanation || "Xem lại kiến thức trong đề cương.",
+            status: "pending", // Luôn chờ Super Admin duyệt!
+          }));
+          const updated = [...newItems, ...questions];
+          setQuestions(updated);
+          for (const q of newItems) {
+            await StorageAPI.saveQuestion(q, updated);
+          }
+          setAiMsg(`✅ Đã tạo thành công ${newItems.length} câu hỏi mới ở trạng thái CHỜ DUYỆT. Vào tab "Ngân hàng câu hỏi" để kiểm tra và duyệt!`);
+        } catch (err) {
+          setAiMsg("❌ Lỗi khi gọi AI: " + err.message + ". Kiểm tra lại API Key nhé.");
+        } finally {
+          setAiLoading(false);
+        }
+      };
+
+      if (loading) {
+        return (
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-5xl mb-3 animate-bounce">⚡</div>
+              <p className="font-extrabold text-indigo-700 text-lg">Đang tải LHPBATTLE...</p>
+            </div>
+          </div>
+        );
+      }
+
+      // =====================================================================
+      // MÀN HÌNH ĐĂNG NHẬP
+      // =====================================================================
+      if (!session) {
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center p-4">
+            <div className="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-8 animate-pop">
+              <div className="text-center mb-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold tracking-wider mb-2">
+                  <span>⚡</span> {StorageAPI.isCloud ? "ĐỒNG BỘ CLOUD (SUPABASE)" : "CHẾ ĐỘ CHẠY NHANH (LOCAL)"}
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
+                  LHPBATTLE
+                </h1>
+                <p className="text-xs font-extrabold tracking-[0.22em] text-slate-400 mt-1">
+                  LEARN. PLAY. COMPETE.
+                </p>
+                <p className="text-sm text-slate-600 mt-2">
+                  Ôn tập Tiếng Anh THCS (Khối 6 – 9) bám sát đề cương CKI
+                </p>
+              </div>
+
+              {/* Tabs */}
+              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl mb-5 text-xs font-bold">
+                <button
+                  onClick={() => { setAuthMode("login"); setAuthError(""); }}
+                  className={`py-2 rounded-xl transition ${authMode === "login" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
+                >
+                  Học sinh
+                </button>
+                <button
+                  onClick={() => { setAuthMode("register"); setAuthError(""); }}
+                  className={`py-2 rounded-xl transition ${authMode === "register" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"}`}
+                >
+                  Tạo tài khoản
+                </button>
+                <button
+                  onClick={() => { setAuthMode("admin"); setAuthError(""); }}
+                  className={`py-2 rounded-xl transition ${authMode === "admin" ? "bg-white text-rose-600 shadow-sm" : "text-slate-500"}`}
+                >
+                  Giáo viên
+                </button>
+              </div>
+
+              {authError && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                  {authError}
+                </div>
+              )}
+
+              {authMode === "login" && (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Mã học sinh</label>
+                    <input
+                      type="text"
+                      value={codeInput}
+                      onChange={(e) => setCodeInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleStudentLogin()}
+                      placeholder="VD: HS7B101, HS9D301..."
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-bold uppercase"
+                    />
+                  </div>
+                  <button
+                    onClick={() => handleStudentLogin()}
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold shadow-lg shadow-indigo-200 hover:opacity-95 active:scale-[0.99] transition"
+                  >
+                    Vào đấu trường ôn tập 🚀
+                  </button>
+
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-xs font-bold text-slate-400 text-center mb-2">Vào nhanh tài khoản mẫu 4 khối:</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {DEMO_STUDENTS.map((s) => (
+                        <button
+                          key={s.code}
+                          onClick={() => handleStudentLogin(s.code)}
+                          className="flex items-center gap-2 p-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-left transition"
+                        >
+                          <span className="text-xl">{s.avatar}</span>
+                          <div>
+                            <div className="text-xs font-extrabold text-slate-700">{s.code}</div>
+                            <div className="text-[11px] text-slate-500">Khối {s.grade} • {s.class_name}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {authMode === "register" && (
+                <form onSubmit={handleStudentRegister} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Họ và tên học sinh</label>
+                    <input
+                      type="text"
+                      required
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="VD: Nguyễn Bảo Ngọc"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none font-semibold"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Khối</label>
+                      <select
+                        value={regGrade}
+                        onChange={(e) => setRegGrade(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold bg-white"
+                      >
+                        <option value={6}>Khối 6</option>
+                        <option value={7}>Khối 7</option>
+                        <option value={8}>Khối 8</option>
+                        <option value={9}>Khối 9</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Lớp</label>
+                      <input
+                        type="text"
+                        required
+                        value={regClass}
+                        onChange={(e) => setRegClass(e.target.value)}
+                        placeholder="VD: 9D3"
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold uppercase"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Chọn Avatar</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AVATARS.map((av) => (
+                        <button
+                          type="button"
+                          key={av}
+                          onClick={() => setRegAvatar(av)}
+                          className={`w-9 h-9 rounded-xl text-xl flex items-center justify-center border transition ${regAvatar === av ? "border-indigo-500 bg-indigo-50 scale-110" : "border-slate-200"}`}
+                        >
+                          {av}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold shadow-md hover:opacity-95 transition mt-2"
+                  >
+                    Tạo mã & Bắt đầu học ✨
+                  </button>
+                </form>
+              )}
+
+              {authMode === "admin" && (
+                <form onSubmit={handleAdminLogin} className="space-y-4">
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                    Chỉ duy nhất <b>Super Admin</b> có quyền quản trị ngân hàng câu hỏi, theo dõi tiến độ và giao nhiệm vụ.
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Mã truy cập Super Admin</label>
+                    <input
+                      type="password"
+                      value={adminPass}
+                      onChange={(e) => setAdminPass(e.target.value)}
+                      placeholder="Nhập mã quản trị..."
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-rose-500 outline-none font-bold"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold shadow-md"
+                  >
+                    Đăng nhập Super Admin 🔐
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // =====================================================================
+      // GIAO DIỆN SUPER ADMIN
+      // =====================================================================
+      if (session.role === "admin") {
+        const filteredQuestions = questions.filter((q) => {
+          if (filterGrade !== "all" && Number(q.grade) !== Number(filterGrade)) return false;
+          if (filterTopic !== "all" && q.topic !== filterTopic) return false;
+          if (filterType !== "all" && (q.q_type || "standard") !== filterType) return false;
+          return true;
+        });
+
+        return (
+          <div className="min-h-screen pb-12">
+            <header className="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+              <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-indigo-600 text-white flex items-center justify-center font-black text-lg">
+                    👑
+                  </div>
+                  <div>
+                    <div className="font-black text-lg text-slate-800 leading-tight">LHPBATTLE • Super Admin</div>
+                    <div className="text-xs text-slate-500 font-semibold">
+                      {StorageAPI.isCloud ? "🟢 Đang đồng bộ Supabase Cloud" : "🟡 Chế độ Local (chưa gắn Supabase Key)"}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={handleExportCSV} className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200 hover:bg-emerald-100">
+                    📥 Xuất báo cáo CSV
+                  </button>
+                  <button onClick={() => setSession(null)} className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200">
+                    Đăng xuất
+                  </button>
+                </div>
+              </div>
+              <div className="max-w-6xl mx-auto px-4 flex gap-2 overflow-x-auto pb-2 text-xs font-extrabold">
+                {[
+                  { id: "overview", label: "📊 Học sinh & Thống kê" },
+                  { id: "questions", label: `📚 Ngân hàng câu hỏi (${questions.length})` },
+                  { id: "ai", label: "🤖 AI Tạo câu hỏi" },
+                  { id: "assignments", label: `📌 Giao nhiệm vụ (${assignments.length})` },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setAdminTab(t.id)}
+                    className={`px-4 py-2 rounded-xl whitespace-nowrap transition ${adminTab === t.id ? "bg-indigo-600 text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </header>
+
+            <main className="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+              {adminTab === "overview" && (
+                <>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                      <div className="text-xs font-bold text-slate-400">Tổng học sinh</div>
+                      <div className="text-3xl font-black text-indigo-600 mt-1">{students.length}</div>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                      <div className="text-xs font-bold text-slate-400">Tổng lượt luyện tập</div>
+                      <div className="text-3xl font-black text-emerald-600 mt-1">{attempts.length}</div>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                      <div className="text-xs font-bold text-slate-400">Câu hỏi đã duyệt</div>
+                      <div className="text-3xl font-black text-purple-600 mt-1">{approvedQuestions.length}</div>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                      <div className="text-xs font-bold text-slate-400">Câu hỏi chờ duyệt</div>
+                      <div className="text-3xl font-black text-amber-500 mt-1">{questions.length - approvedQuestions.length}</div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="p-4 border-b border-slate-100 font-extrabold text-slate-800">
+                      Theo dõi tiến độ & Chủ đề yếu từng học sinh
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
+                          <tr>
+                            <th className="p-3">Học sinh</th>
+                            <th className="p-3">Mã / Lớp</th>
+                            <th className="p-3">XP tích lũy</th>
+                            <th className="p-3">Lượt làm</th>
+                            <th className="p-3">Tỷ lệ đúng TB</th>
+                            <th className="p-3">Chủ đề còn yếu</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {students.map((s) => {
+                            const myA = attempts.filter((a) => a.student_id === s.id);
+                            const totalQ = myA.reduce((acc, a) => acc + a.total, 0);
+                            const totalRight = myA.reduce((acc, a) => acc + a.score, 0);
+                            const rate = totalQ ? Math.round((totalRight / totalQ) * 100) : 0;
+                            const wt = {};
+                            myA.forEach((a) =>
+                              Object.entries(a.wrong_topics || {}).forEach(([k, v]) => (wt[k] = (wt[k] || 0) + v))
+                            );
+                            const weakSorted = Object.entries(wt).sort((a, b) => b[1] - a[1]);
+                            return (
+                              <tr key={s.id} className="hover:bg-slate-50">
+                                <td className="p-3 font-bold flex items-center gap-2">
+                                  <span className="text-xl">{s.avatar}</span> {s.name}
+                                </td>
+                                <td className="p-3">
+                                  <span className="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded font-bold">{s.code}</span>
+                                  <span className="ml-2 text-xs text-slate-500">Lớp {s.class_name} (K{s.grade})</span>
+                                </td>
+                                <td className="p-3 font-black text-indigo-600">{s.xp || 0} XP</td>
+                                <td className="p-3 font-bold">{myA.length}</td>
+                                <td className="p-3">
+                                  <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${rate >= 80 ? "bg-emerald-100 text-emerald-700" : rate >= 50 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-600"}`}>
+                                    {totalQ ? `${rate}%` : "Chưa làm"}
+                                  </span>
+                                </td>
+                                <td className="p-3">
+                                  {weakSorted.length > 0 ? (
+                                    <span className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">
+                                      {weakSorted[0][0]} (sai {weakSorted[0][1]})
+                                    </span>
+                                  ) : (
+                                    <span className="text-xs text-slate-400">Chưa ghi nhận</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {adminTab === "questions" && (
+                <div className="space-y-4">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap gap-2 text-xs font-bold">
+                      <select value={filterGrade} onChange={(e) => setFilterGrade(e.target.value)} className="px-3 py-2 rounded-xl border bg-slate-50">
+                        <option value="all">Tất cả khối</option>
+                        {[6, 7, 8, 9].map((g) => <option key={g} value={g}>Khối {g}</option>)}
+                      </select>
+                      <select value={filterTopic} onChange={(e) => setFilterTopic(e.target.value)} className="px-3 py-2 rounded-xl border bg-slate-50">
+                        <option value="all">Tất cả chủ đề</option>
+                        {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                      </select>
+                      <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="px-3 py-2 rounded-xl border bg-slate-50">
+                        <option value="all">Tất cả dạng bài</option>
+                        <option value="standard">Thường (Đảo câu & ĐA)</option>
+                        <option value="gap_filling">Đục lỗ (Giữ câu, đảo ĐA)</option>
+                        <option value="reading_comp">Đọc hiểu (Đảo câu & ĐA)</option>
+                      </select>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={handleSyncSeed} className="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold border border-indigo-200">
+                        🔄 Đồng bộ bộ đề cương 4 khối
+                      </button>
+                      <button
+                        onClick={() =>
+                          setEditingQ({
+                            id: "q_" + Date.now(),
+                            grade: 7,
+                            topic: "Từ vựng & Ngữ pháp",
+                            q_type: "standard",
+                            difficulty: "Nhận biết",
+                            passage_id: "",
+                            passage_title: "",
+                            passage: "",
+                            gap_order: null,
+                            prompt: "",
+                            options: ["", "", "", ""],
+                            correct_index: 0,
+                            explanation: "",
+                            status: "approved",
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold"
+                      >
+                        + Thêm câu hỏi
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {filteredQuestions.map((q) => (
+                      <div key={q.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">Khối {q.grade}</span>
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">{q.topic}</span>
+                            <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-700">{Q_TYPES[q.q_type || "standard"]?.short}</span>
+                            <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700">{q.difficulty}</span>
+                            <span className={`px-2 py-0.5 rounded ${q.status === "approved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                              {q.status === "approved" ? "✓ Đã duyệt" : "⏳ Chờ duyệt"}
+                            </span>
+                          </div>
+                          <div className="flex gap-1.5 text-xs font-bold">
+                            <button onClick={() => handleApproveQuestion(q)} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                              {q.status === "approved" ? "Ẩn" : "Duyệt"}
+                            </button>
+                            <button onClick={() => setEditingQ(q)} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                              Sửa
+                            </button>
+                            <button onClick={() => handleDeleteQuestion(q.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">
+                              Xóa
+                            </button>
+                          </div>
+                        </div>
+                        {q.passage && (
+                          <div className="text-xs bg-slate-50 p-2.5 rounded-xl mb-2 text-slate-600 border border-slate-100">
+                            <b>{q.passage_title || "Đoạn văn"}:</b> {q.passage}
+                          </div>
+                        )}
+                        <div className="font-bold text-slate-800 whitespace-pre-line mb-2">{q.prompt}</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                          {q.options.map((opt, idx) => (
+                            <div
+                              key={idx}
+                              className={`px-3 py-1.5 rounded-lg border ${idx === q.correct_index ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-bold" : "bg-slate-50 border-slate-200"}`}
+                            >
+                              {String.fromCharCode(65 + idx)}. <span dangerouslySetInnerHTML={{ __html: opt }} />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-2">💡 <b>Giải thích:</b> {q.explanation}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {adminTab === "ai" && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm max-w-2xl space-y-4">
+                  <h2 className="text-lg font-black text-slate-800">🤖 Trợ lý AI tạo câu hỏi tương tự bám sát đề cương</h2>
+                  <p className="text-xs text-slate-500">
+                    AI chỉ chạy khi giáo viên bấm tạo ở đây (không tốn chi phí khi học sinh làm bài). Câu hỏi tạo ra sẽ nằm ở trạng thái <b>Chờ duyệt</b> để cô kiểm tra trước khi đưa cho học sinh.
+                  </p>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Gemini API Key (Miễn phí tại aistudio.google.com)</label>
+                    <input
+                      type="password"
+                      value={geminiKey}
+                      onChange={(e) => setGeminiKey(e.target.value)}
+                      placeholder="AIzaSy..."
+                      className="w-full px-3 py-2 rounded-xl border text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold">
+                    <div>
+                      <label className="block text-slate-600 mb-1">Khối</label>
+                      <select value={aiGrade} onChange={(e) => setAiGrade(e.target.value)} className="w-full p-2 rounded-xl border">
+                        {[6, 7, 8, 9].map((g) => <option key={g} value={g}>Khối {g}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">Chủ đề</label>
+                      <select value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} className="w-full p-2 rounded-xl border">
+                        {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">Dạng bài</label>
+                      <select value={aiType} onChange={(e) => setAiType(e.target.value)} className="w-full p-2 rounded-xl border">
+                        <option value="standard">Thường</option>
+                        <option value="gap_filling">Đọc đục lỗ</option>
+                        <option value="reading_comp">Đọc hiểu</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-slate-600 mb-1">Số câu</label>
+                      <input type="number" min={1} max={10} value={aiCount} onChange={(e) => setAiCount(e.target.value)} className="w-full p-2 rounded-xl border" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Dán thêm nội dung đề cương / kiến thức trọng tâm (tùy chọn)</label>
+                    <textarea
+                      rows={4}
+                      value={aiContext}
+                      onChange={(e) => setAiContext(e.target.value)}
+                      placeholder="VD: Câu điều kiện loại 1 với If / Unless, từ vựng về các dân tộc thiểu số..."
+                      className="w-full p-3 rounded-xl border text-sm"
+                    />
+                  </div>
+                  {aiMsg && <div className="p-3 rounded-xl bg-indigo-50 text-indigo-800 text-xs font-bold">{aiMsg}</div>}
+                  <button
+                    disabled={aiLoading}
+                    onClick={handleAIGenerate}
+                    className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold text-sm disabled:opacity-50"
+                  >
+                    {aiLoading ? "⏳ Đang tạo câu hỏi..." : "✨ Tạo câu hỏi tương tự bằng AI"}
+                  </button>
+                </div>
+              )}
+
+              {adminTab === "assignments" && (
+                <div className="grid md:grid-cols-2 gap-6">
+                  <form onSubmit={handleCreateAssignment} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3 h-fit">
+                    <h3 className="font-black text-slate-800">📌 Giao bài ôn tập mới</h3>
+                    <input
+                      type="text"
+                      required
+                      value={asgTitle}
+                      onChange={(e) => setAsgTitle(e.target.value)}
+                      placeholder="Tên nhiệm vụ (VD: Ôn tập Ngữ âm Unit 1-6)"
+                      className="w-full px-3 py-2 rounded-xl border text-sm"
+                    />
+                    <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                      <select value={asgGrade} onChange={(e) => setAsgGrade(e.target.value)} className="p-2 rounded-xl border">
+                        {[6, 7, 8, 9].map((g) => <option key={g} value={g}>Khối {g}</option>)}
+                      </select>
+                      <input type="text" value={asgClass} onChange={(e) => setAsgClass(e.target.value)} placeholder="Lớp (VD: 9D3)" className="p-2 rounded-xl border uppercase" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                      <select value={asgTopic} onChange={(e) => setAsgTopic(e.target.value)} className="p-2 rounded-xl border">
+                        {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                      </select>
+                      <input type="date" value={asgDue} onChange={(e) => setAsgDue(e.target.value)} className="p-2 rounded-xl border" />
+                    </div>
+                    <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm">
+                      Giao nhiệm vụ ngay
+                    </button>
+                  </form>
+
+                  <div className="space-y-3">
+                    {assignments.map((a) => (
+                      <div key={a.id} className="bg-white p-4 rounded-2xl border border-slate-200">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <div className="font-extrabold text-slate-800">{a.title}</div>
+                            <div className="text-xs text-slate-500 mt-1">
+                              Lớp <b>{a.class_name}</b> (Khối {a.grade}) • Chủ đề: <b>{a.topic}</b> • Hạn: {a.due_date}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </main>
+
+            {/* Modal sửa/thêm câu hỏi */}
+            {editingQ && (
+              <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+                <form onSubmit={handleSaveEditedQuestion} className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-3">
+                  <h3 className="font-black text-lg">Chỉnh sửa / Thêm câu hỏi</h3>
+                  <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+                    <select value={editingQ.grade} onChange={(e) => setEditingQ({ ...editingQ, grade: Number(e.target.value) })} className="p-2 border rounded-xl">
+                      {[6, 7, 8, 9].map((g) => <option key={g} value={g}>Khối {g}</option>)}
+                    </select>
+                    <select value={editingQ.topic} onChange={(e) => setEditingQ({ ...editingQ, topic: e.target.value })} className="p-2 border rounded-xl">
+                      {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                    </select>
+                    <select value={editingQ.q_type || "standard"} onChange={(e) => setEditingQ({ ...editingQ, q_type: e.target.value })} className="p-2 border rounded-xl">
+                      <option value="standard">Thường</option>
+                      <option value="gap_filling">Đục lỗ</option>
+                      <option value="reading_comp">Đọc hiểu</option>
+                    </select>
+                  </div>
+                  <textarea
+                    required
+                    rows={2}
+                    value={editingQ.prompt}
+                    onChange={(e) => setEditingQ({ ...editingQ, prompt: e.target.value })}
+                    placeholder="Nội dung câu hỏi..."
+                    className="w-full p-2.5 border rounded-xl text-sm"
+                  />
+                  {editingQ.options.map((opt, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        checked={editingQ.correct_index === idx}
+                        onChange={() => setEditingQ({ ...editingQ, correct_index: idx })}
+                      />
+                      <input
+                        required
+                        type="text"
+                        value={opt}
+                        onChange={(e) => {
+                          const next = [...editingQ.options];
+                          next[idx] = e.target.value;
+                          setEditingQ({ ...editingQ, options: next });
+                        }}
+                        placeholder={`Đáp án ${String.fromCharCode(65 + idx)}`}
+                        className="w-full p-2 border rounded-xl text-sm"
+                      />
+                    </div>
+                  ))}
+                  <textarea
+                    required
+                    rows={2}
+                    value={editingQ.explanation}
+                    onChange={(e) => setEditingQ({ ...editingQ, explanation: e.target.value })}
+                    placeholder="Lời giải thích tiếng Việt..."
+                    className="w-full p-2.5 border rounded-xl text-sm"
+                  />
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setEditingQ(null)} className="px-4 py-2 rounded-xl bg-slate-100 font-bold text-sm">Hủy</button>
+                    <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Lưu câu hỏi</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // =====================================================================
+      // GIAO DIỆN HỌC SINH
+      // =====================================================================
+      const gradeQuestionsCount = approvedQuestions.filter((q) => Number(q.grade) === Number(currentStudent.grade)).length;
+      const masteredInGrade = (currentStudent.mastered_ids || []).filter((id) =>
+        approvedQuestions.some((q) => q.id === id && Number(q.grade) === Number(currentStudent.grade))
+      ).length;
+      const masteryPct = gradeQuestionsCount ? Math.round((masteredInGrade / gradeQuestionsCount) * 100) : 0;
+
+      const myAssignments = assignments.filter(
+        (a) => Number(a.grade) === Number(currentStudent.grade) || a.class_name.toUpperCase() === currentStudent.class_name.toUpperCase()
+      );
+
+      return (
+        <div className="min-h-screen pb-20 sm:pb-10">
+          {/* Top Navbar */}
+          <header className="bg-white/90 backdrop-blur border-b border-indigo-100 sticky top-0 z-30">
+            <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveTab("home")}>
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 to-pink-500 text-white flex items-center justify-center font-black">
+                  ⚡
+                </div>
+                <div>
+                  <div className="font-black text-indigo-700 leading-none">LHPBATTLE</div>
+                  <div className="text-[10px] font-extrabold text-slate-400 tracking-widest">LEARN. PLAY. COMPETE.</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-black text-xs">
+                  ⭐ {currentStudent.xp || 0} XP
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
+                  <span className="text-lg">{currentStudent.avatar}</span>
+                  <span>{currentStudent.name} ({currentStudent.class_name})</span>
+                </div>
+                <button
+                  onClick={() => setSession(null)}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200"
+                >
+                  Thoát
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Navigation Pills */}
+          {activeTab !== "quiz" && (
+            <div className="max-w-5xl mx-auto px-4 pt-4">
+              <div className="flex gap-2 overflow-x-auto pb-1 text-xs font-extrabold">
+                {[
+                  { id: "home", label: "🏠 Trang chủ" },
+                  { id: "leaderboard", label: "🏆 Bảng xếp hạng" },
+                  { id: "history", label: "📈 Lịch sử & Tiến độ" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-4 py-2 rounded-2xl whitespace-nowrap transition ${activeTab === tab.id ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "bg-white text-slate-600 border border-slate-200 hover:bg-indigo-50"}`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <main className="max-w-5xl mx-auto px-4 pt-5">
+            {/* TAB: HOME */}
+            {activeTab === "home" && (
+              <div className="space-y-6 animate-pop">
+                {/* Hero Banner */}
+                <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-5 sm:p-6 text-white shadow-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-3xl animate-float">
+                        {currentStudent.avatar}
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-indigo-100">Chào mừng trở lại, {currentStudent.code}</div>
+                        <h2 className="text-xl sm:text-2xl font-black">{currentStudent.name} • Lớp {currentStudent.class_name}</h2>
+                        <div className="text-xs text-indigo-100 mt-0.5">
+                          Đã chinh phục <b>{masteredInGrade}/{gradeQuestionsCount}</b> câu hỏi Khối {currentStudent.grade}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="w-full sm:w-52">
+                      <div className="flex justify-between text-xs font-bold mb-1">
+                        <span>Tiến độ ôn tập CKI</span>
+                        <span>{masteryPct}%</span>
+                      </div>
+                      <div className="w-full h-3 rounded-full bg-white/25 overflow-hidden">
+                        <div className="h-full bg-amber-300 rounded-full transition-all duration-500" style={{ width: `${masteryPct}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Action Modes */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button
+                    onClick={() => startQuiz({ mode: "random", limit: 10, title: "Luyện tập ngẫu nhiên" })}
+                    className="p-4 rounded-2xl bg-white border border-indigo-100 shadow-sm hover:shadow-md hover:border-indigo-300 text-left transition group"
+                  >
+                    <div className="text-2xl mb-1 group-hover:scale-110 transition inline-block">🎲</div>
+                    <div className="font-black text-slate-800">Luyện ngẫu nhiên</div>
+                    <div className="text-xs text-slate-500 mt-0.5">10 câu trộn đều các kỹ năng Khối {currentStudent.grade}</div>
+                  </button>
+
+                  <button
+                    onClick={() => startQuiz({ mode: "exam", limit: 15, timedSeconds: 600, title: "Kiểm tra tổng hợp (10 phút)" })}
+                    className="p-4 rounded-2xl bg-white border border-rose-100 shadow-sm hover:shadow-md hover:border-rose-300 text-left transition group"
+                  >
+                    <div className="text-2xl mb-1 group-hover:scale-110 transition inline-block">⏱️</div>
+                    <div className="font-black text-rose-700">Kiểm tra tính giờ</div>
+                    <div className="text-xs text-slate-500 mt-0.5">15 câu • 10 phút • Thưởng +15 XP/câu mới</div>
+                  </button>
+
+                  <button
+                    onClick={() => startQuiz({ mode: "weak", limit: 10, title: "Luyện kiến thức còn yếu" })}
+                    className="p-4 rounded-2xl bg-white border border-amber-200 shadow-sm hover:shadow-md hover:border-amber-400 text-left transition group"
+                  >
+                    <div className="text-2xl mb-1 group-hover:scale-110 transition inline-block">🎯</div>
+                    <div className="font-black text-amber-700">Luyện phần còn yếu</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {studentStats.weakTopics.length > 0
+                        ? `Ưu tiên: ${studentStats.weakTopics[0].topic}`
+                        : "Tự động lọc chủ đề hay sai nhất"}
+                    </div>
+                  </button>
+                </div>
+
+                {/* 4 Chủ đề ôn tập (Không Listening) */}
+                <div>
+                  <h3 className="font-black text-slate-800 mb-3">📚 Chọn chủ đề trong đề cương Khối {currentStudent.grade}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {TOPICS.map((t) => {
+                      const count = approvedQuestions.filter(
+                        (q) => Number(q.grade) === Number(currentStudent.grade) && q.topic === t.id
+                      ).length;
+                      return (
+                        <button
+                          key={t.id}
+                          onClick={() => startQuiz({ mode: "topic", topic: t.id, title: `Ôn tập: ${t.label}` })}
+                          className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 shadow-sm hover:shadow transition flex items-center justify-between text-left"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${t.color} text-white flex items-center justify-center text-2xl shadow-sm`}>
+                              {t.icon}
+                            </div>
+                            <div>
+                              <div className="font-extrabold text-slate-800">{t.label}</div>
+                              <div className="text-xs text-slate-500">{count} câu hỏi chuẩn đề cương</div>
+                            </div>
+                          </div>
+                          <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">
+                            Luyện ngay →
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Nhiệm vụ giáo viên giao */}
+                {myAssignments.length > 0 && (
+                  <div>
+                    <h3 className="font-black text-slate-800 mb-3">📌 Nhiệm vụ giáo viên giao</h3>
+                    <div className="space-y-2.5">
+                      {myAssignments.map((a) => (
+                        <div key={a.id} className="bg-white p-4 rounded-2xl border border-indigo-100 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                          <div>
+                            <div className="font-extrabold text-slate-800">{a.title}</div>
+                            <div className="text-xs text-slate-500">Chủ đề: {a.topic} • Hạn nộp: {a.due_date}</div>
+                          </div>
+                          <button
+                            onClick={() => startQuiz({ mode: "topic", topic: a.topic, limit: a.question_count, title: a.title })}
+                            className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700"
+                          >
+                            Làm bài ngay
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: QUIZ */}
+            {activeTab === "quiz" && quizQuestions.length > 0 && (
+              <div className="max-w-3xl mx-auto animate-pop">
+                {!quizFinished ? (
+                  (() => {
+                    const q = quizQuestions[currentIdx];
+                    const chosen = answers[q.id];
+                    const mins = timeLeft !== null ? Math.floor(timeLeft / 60) : null;
+                    const secs = timeLeft !== null ? timeLeft % 60 : null;
+                    return (
+                      <div className="bg-white rounded-3xl border border-indigo-100 shadow-lg p-5 sm:p-7 space-y-5">
+                        {/* Quiz Header */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                          <div>
+                            <div className="text-xs font-extrabold text-indigo-600">{quizConfig.title}</div>
+                            <div className="text-xs text-slate-500">
+                              Câu <b>{currentIdx + 1}</b> / {quizQuestions.length} • {q.topic} • <span className="text-purple-600 font-bold">{Q_TYPES[q.q_type || "standard"]?.short}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {timeLeft !== null && (
+                              <span className={`px-3 py-1 rounded-full text-xs font-black ${timeLeft < 60 ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-amber-100 text-amber-800"}`}>
+                                ⏱️ {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+                              </span>
+                            )}
+                            <button
+                              onClick={() => { if (confirm("Thoát bài làm hiện tại?")) setActiveTab("home"); }}
+                              className="px-3 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                            >
+                              Thoát
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Progress bar */}
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-indigo-500 to-pink-500 transition-all"
+                            style={{ width: `${((currentIdx + 1) / quizQuestions.length) * 100}%` }}
+                          />
+                        </div>
+
+                        {/* Passage if any */}
+                        {q.passage && (
+                          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-sm text-slate-700 leading-relaxed">
+                            <div className="text-xs font-black text-emerald-700 uppercase mb-1">
+                              📖 {q.passage_title || "Đọc đoạn văn sau"}
+                            </div>
+                            {q.passage}
+                          </div>
+                        )}
+
+                        {/* Prompt */}
+                        <div>
+                          <span className="inline-block px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-extrabold mb-2">
+                            Mức độ: {q.difficulty}
+                          </span>
+                          <h3 className="text-base sm:text-lg font-extrabold text-slate-800 whitespace-pre-line">
+                            {q.prompt}
+                          </h3>
+                        </div>
+
+                        {/* Options */}
+                        <div className="space-y-2.5">
+                          {q.options.map((opt, idx) => {
+                            const selected = chosen === idx;
+                            return (
+                              <button
+                                key={idx}
+                                onClick={() => handleSelectOption(q.id, idx)}
+                                className={`w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${
+                                  selected
+                                    ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold shadow-sm"
+                                    : "border-slate-200 hover:border-indigo-300 bg-white font-semibold text-slate-700"
+                                }`}
+                              >
+                                <span
+                                  className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${
+                                    selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {String.fromCharCode(65 + idx)}
+                                </span>
+                                <span dangerouslySetInnerHTML={{ __html: opt }} />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Footer Navigation */}
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                          <button
+                            disabled={currentIdx === 0}
+                            onClick={() => setCurrentIdx((i) => i - 1)}
+                            className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm disabled:opacity-40"
+                          >
+                            ← Câu trước
+                          </button>
+
+                          {currentIdx < quizQuestions.length - 1 ? (
+                            <button
+                              onClick={() => setCurrentIdx((i) => i + 1)}
+                              className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm hover:bg-indigo-700"
+                            >
+                              Câu tiếp →
+                            </button>
+                          ) : (
+                            <button
+                              onClick={finishQuiz}
+                              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow-md"
+                            >
+                              Nộp bài & Xem điểm ✓
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  /* MÀN HÌNH TỔNG KẾT & XEM LẠI LỜI GIẢI */
+                  <div className="space-y-5">
+                    <div className="bg-white rounded-3xl border border-indigo-100 shadow-lg p-6 text-center">
+                      <div className="text-5xl mb-2">
+                        {quizResult.correctCount / quizResult.total >= 0.8 ? "🏆" : quizResult.correctCount / quizResult.total >= 0.5 ? "🌟" : "💪"}
+                      </div>
+                      <h2 className="text-2xl font-black text-slate-800">
+                        Kết quả: {quizResult.correctCount} / {quizResult.total} câu đúng
+                      </h2>
+                      <p className="text-sm text-slate-500 mt-1">
+                        Điểm quy đổi: <b className="text-indigo-600">{((quizResult.correctCount / quizResult.total) * 10).toFixed(1)} / 10</b>
+                      </p>
+                      <div className="inline-block mt-3 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-extrabold text-sm">
+                        +{quizResult.xpEarned} XP xếp hạng {quizResult.xpEarned === 0 && "(Các câu đúng này em đã từng nhận XP trước đó)"}
+                      </div>
+
+                      <div className="flex flex-wrap justify-center gap-3 mt-5">
+                        <button
+                          onClick={() => startQuiz(quizConfig)}
+                          className="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm hover:bg-indigo-700"
+                        >
+                          🔄 Làm lại (Đảo đáp án mới)
+                        </button>
+                        <button
+                          onClick={() => setActiveTab("home")}
+                          className="px-5 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-extrabold text-sm hover:bg-slate-200"
+                        >
+                          🏠 Về trang chủ
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Chi tiết từng câu */}
+                    <div className="space-y-3">
+                      <h3 className="font-black text-slate-800">📝 Xem lại đáp án & Lời giải chi tiết</h3>
+                      {quizQuestions.map((q, idx) => {
+                        const chosen = answers[q.id];
+                        const isRight = chosen === q.correct_index;
+                        return (
+                          <div key={q.id} className={`bg-white p-4 rounded-2xl border-2 ${isRight ? "border-emerald-200" : "border-rose-200"}`}>
+                            <div className="flex items-center justify-between text-xs font-extrabold mb-1.5">
+                              <span className="text-slate-500">Câu {idx + 1} • {q.topic}</span>
+                              <span className={isRight ? "text-emerald-600" : "text-rose-600"}>
+                                {isRight ? "✓ Chính xác" : "✗ Chưa đúng"}
+                              </span>
+                            </div>
+                            <div className="font-bold text-slate-800 whitespace-pre-line mb-2">{q.prompt}</div>
+                            <div className="text-xs space-y-1">
+                              <div>
+                                Em chọn:{" "}
+                                <b className={isRight ? "text-emerald-700" : "text-rose-700"}>
+                                  {chosen !== undefined ? (
+                                    <>
+                                      {String.fromCharCode(65 + chosen)}. <span dangerouslySetInnerHTML={{ __html: q.options[chosen] }} />
+                                    </>
+                                  ) : (
+                                    "Chưa chọn"
+                                  )}
+                                </b>
+                              </div>
+                              {!isRight && (
+                                <div>
+                                  Đáp án đúng:{" "}
+                                  <b className="text-emerald-700">
+                                    {String.fromCharCode(65 + q.correct_index)}. <span dangerouslySetInnerHTML={{ __html: q.options[q.correct_index] }} />
+                                  </b>
+                                </div>
+                              )}
+                            </div>
+                            <div className="mt-2 p-2.5 rounded-xl bg-indigo-50/70 text-xs text-indigo-900">
+                              💡 <b>Giải thích:</b> {q.explanation}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: LEADERBOARD */}
+            {activeTab === "leaderboard" && (
+              <div className="space-y-4 animate-pop">
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-black text-lg text-slate-800">🏆 Bảng xếp hạng LHPBATTLE</h2>
+                    <p className="text-xs text-slate-500">Mỗi câu hỏi chỉ cộng điểm XP lần đầu trả lời đúng để chống cày điểm lặp.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs font-bold">
+                    <select value={lbScope} onChange={(e) => setLbScope(e.target.value)} className="px-3 py-2 rounded-xl border bg-slate-50">
+                      <option value="all">Toàn trường</option>
+                      <option value="class">Lớp {currentStudent.class_name}</option>
+                    </select>
+                    <select value={lbTime} onChange={(e) => setLbTime(e.target.value)} className="px-3 py-2 rounded-xl border bg-slate-50">
+                      <option value="all">Toàn thời gian</option>
+                      <option value="month">Tháng này</option>
+                      <option value="week">Tuần này</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                  {leaderboardData.map((s, idx) => {
+                    const isMe = s.id === currentStudent.id;
+                    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+                    return (
+                      <div
+                        key={s.id}
+                        className={`p-4 flex items-center justify-between border-b border-slate-100 last:border-0 ${isMe ? "bg-indigo-50/70" : ""}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 text-center font-black text-lg">{medal}</div>
+                          <div className="text-2xl">{s.avatar}</div>
+                          <div>
+                            <div className="font-extrabold text-slate-800">
+                              {s.name} {isMe && <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-600 text-white ml-1">Bạn</span>}
+                            </div>
+                            <div className="text-xs text-slate-500">Lớp {s.class_name} • Khối {s.grade} • {s.attemptCount} lượt luyện</div>
+                          </div>
+                        </div>
+                        <div className="font-black text-indigo-600 text-base">{s.displayXp} XP</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: HISTORY */}
+            {activeTab === "history" && (
+              <div className="space-y-4 animate-pop">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <div className="text-xs font-bold text-slate-400">Số bài đã làm</div>
+                    <div className="text-2xl font-black text-indigo-600 mt-1">{studentStats.attempts.length}</div>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200">
+                    <div className="text-xs font-bold text-slate-400">Điểm trung bình</div>
+                    <div className="text-2xl font-black text-emerald-600 mt-1">{studentStats.avgScore} / 10</div>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 col-span-2 sm:col-span-1">
+                    <div className="text-xs font-bold text-slate-400">Chủ đề cần cải thiện</div>
+                    <div className="text-base font-black text-rose-600 mt-1">
+                      {studentStats.weakTopics[0]?.topic || "Rất tốt! Chưa có"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                  <div className="p-4 border-b border-slate-100 font-extrabold text-slate-800">Lịch sử làm bài gần đây</div>
+                  {studentStats.attempts.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-slate-400">Em chưa hoàn thành bài luyện tập nào. Hãy bắt đầu ngay nhé!</div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {studentStats.attempts.map((a) => (
+                        <div key={a.id} className="p-4 flex items-center justify-between">
+                          <div>
+                            <div className="font-bold text-slate-800 text-sm">{a.mode}</div>
+                            <div className="text-xs text-slate-500">
+                              {new Date(a.created_at).toLocaleString("vi-VN")} • +{a.xp_earned} XP
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-black text-indigo-600">{a.score}/{a.total}</div>
+                            <div className="text-xs text-slate-500">{((a.score / a.total) * 10).toFixed(1)} điểm</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
