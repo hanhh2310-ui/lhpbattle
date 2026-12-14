@@ -26,6 +26,22 @@
       50% { transform: translateY(-4px); }
     }
     .animate-float { animation: floatBadge 2.2s ease-in-out infinite; }
+    @keyframes praisePop {
+      0% { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+      65% { transform: scale(1.08) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-praise { animation: praisePop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes auraGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(168, 85, 247, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(236, 72, 153, 0.7); }
+    }
+    .animate-aura { animation: auraGlow 1.8s ease-in-out infinite; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(90px) rotate(360deg); opacity: 0; }
+    }
+    .confetti-piece { animation: confettiFall 1.8s ease-out infinite; }
     .pron-u { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 800; color: #4f46e5; }
   </style>
 </head>
@@ -40,8 +56,8 @@
     // - Để trống: Web chạy ngay 100% trên trình duyệt (lưu cục bộ từng máy).
     // - Dán URL & Key từ Supabase.com: Tự động đồng bộ điểm & BXH toàn trường!
     // =========================================================================
-    const SUPABASE_URL = "";
-    const SUPABASE_ANON_KEY = "";
+    const SUPABASE_URL = "https://fczatnfngfrugkdnrwkx.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_sX71g2xtM-wxyZD2F30vlw_ZfMMNJHU";
     const SUPER_ADMIN_PASSCODE = "ADMINLHP2026";
 
     const supabaseClient =
@@ -2237,16 +2253,65 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                   })()
                 ) : (
                   /* MÀN HÌNH TỔNG KẾT & XEM LẠI LỜI GIẢI */
+                  (() => {
+                    const score10 = quizResult.total ? (quizResult.correctCount / quizResult.total) * 10 : 0;
+                    const praise =
+                      score10 > 9
+                        ? {
+                            text: "Bá khí, bá khí",
+                            emoji: "👑",
+                            badgeClass: "bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white animate-aura",
+                            confetti: true,
+                          }
+                        : score10 > 8
+                        ? {
+                            text: "Super aura !!!",
+                            emoji: "⚡",
+                            badgeClass: "bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 text-white animate-aura",
+                            confetti: true,
+                          }
+                        : score10 >= 7
+                        ? {
+                            text: "Ngon thí !!!",
+                            emoji: "🔥",
+                            badgeClass: "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md",
+                            confetti: true,
+                          }
+                        : score10 >= 5
+                        ? {
+                            text: "Hay lắm! Thử thêm nữa nhé!",
+                            emoji: "🌟",
+                            badgeClass: "bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-sm",
+                            confetti: false,
+                          }
+                        : {
+                            text: "Cố lên nhé bạn ơi!",
+                            emoji: "💪",
+                            badgeClass: "bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-sm",
+                            confetti: false,
+                          };
+
+                    return (
                   <div className="space-y-5">
-                    <div className="bg-white rounded-3xl border border-indigo-100 shadow-lg p-6 text-center">
-                      <div className="text-5xl mb-2">
-                        {quizResult.correctCount / quizResult.total >= 0.8 ? "🏆" : quizResult.correctCount / quizResult.total >= 0.5 ? "🌟" : "💪"}
+                    <div className="relative overflow-hidden bg-white rounded-3xl border border-indigo-100 shadow-lg p-6 text-center">
+                      {praise.confetti && (
+                        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-around text-xl select-none">
+                          <span className="confetti-piece" style={{ animationDelay: "0s" }}>🎉</span>
+                          <span className="confetti-piece" style={{ animationDelay: "0.3s" }}>✨</span>
+                          <span className="confetti-piece" style={{ animationDelay: "0.6s" }}>🎊</span>
+                          <span className="confetti-piece" style={{ animationDelay: "0.2s" }}>⭐</span>
+                          <span className="confetti-piece" style={{ animationDelay: "0.5s" }}>✨</span>
+                        </div>
+                      )}
+                      <div className="text-5xl mb-2 animate-bounce">{praise.emoji}</div>
+                      <div className={`inline-block px-6 py-2 rounded-2xl text-xl sm:text-2xl font-black tracking-wide mb-3 animate-praise ${praise.badgeClass}`}>
+                        {praise.text}
                       </div>
-                      <h2 className="text-2xl font-black text-slate-800">
+                      <h2 className="text-xl sm:text-2xl font-black text-slate-800">
                         Kết quả: {quizResult.correctCount} / {quizResult.total} câu đúng
                       </h2>
                       <p className="text-sm text-slate-500 mt-1">
-                        Điểm quy đổi: <b className="text-indigo-600">{((quizResult.correctCount / quizResult.total) * 10).toFixed(1)} / 10</b>
+                        Điểm quy đổi: <b className="text-indigo-600">{score10.toFixed(1)} / 10</b>
                       </p>
                       <div className="inline-block mt-3 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-extrabold text-sm">
                         +{quizResult.xpEarned} XP xếp hạng {quizResult.xpEarned === 0 && "(Các câu đúng này em đã từng nhận XP trước đó)"}
@@ -2313,6 +2378,8 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                       })}
                     </div>
                   </div>
+                    );
+                  })()
                 )}
               </div>
             )}
