@@ -8,7 +8,6 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap');
     body {
@@ -60,9 +59,53 @@
     const SUPABASE_ANON_KEY = "sb_publishable_sX71g2xtM-wxyZD2F30vlw_ZfMMNJHU";
     const SUPER_ADMIN_PASSCODE = "ADMINLHP2026";
 
+    // Kết nối trực tiếp Supabase REST API bằng fetch() (không phụ thuộc thư viện CDN ngoài)
+    const sbHeaders = (extra = {}) => {
+      const h = {
+        "apikey": SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+        ...extra,
+      };
+      if (SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.startsWith("eyJ")) {
+        h["Authorization"] = "Bearer " + SUPABASE_ANON_KEY;
+      }
+      return h;
+    };
+
     const supabaseClient =
-      SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      SUPABASE_URL && SUPABASE_ANON_KEY
+        ? {
+            async select(table, query = "select=*") {
+              const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+                headers: sbHeaders(),
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return await res.json();
+            },
+            async upsert(table, payload) {
+              const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+                method: "POST",
+                headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            },
+            async insert(table, payload) {
+              const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+                method: "POST",
+                headers: sbHeaders({ "Prefer": "return=minimal" }),
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            },
+            async remove(table, id) {
+              const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+                method: "DELETE",
+                headers: sbHeaders(),
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            },
+          }
         : null;
 
     // =========================================================================
@@ -879,27 +922,27 @@
       async loadAll() {
         if (supabaseClient) {
           try {
-            const [sRes, qRes, aRes, asRes] = await Promise.all([
-              supabaseClient.from("lhp_students").select("*"),
-              supabaseClient.from("lhp_questions").select("*"),
-              supabaseClient.from("lhp_attempts").select("*").order("created_at", { ascending: false }),
-              supabaseClient.from("lhp_assignments").select("*").order("created_at", { ascending: false }),
+            const [sData, qData, aData, asData] = await Promise.all([
+              supabaseClient.select("lhp_students", "select=*"),
+              supabaseClient.select("lhp_questions", "select=*"),
+              supabaseClient.select("lhp_attempts", "select=*&order=created_at.desc"),
+              supabaseClient.select("lhp_assignments", "select=*&order=created_at.desc"),
             ]);
-            let students = sRes.data || [];
-            let questions = qRes.data || [];
+            let students = Array.isArray(sData) ? sData : [];
+            let questions = Array.isArray(qData) ? qData : [];
             if (students.length === 0) {
-              await supabaseClient.from("lhp_students").upsert(DEMO_STUDENTS);
+              await supabaseClient.upsert("lhp_students", DEMO_STUDENTS);
               students = DEMO_STUDENTS;
             }
             if (questions.length === 0) {
-              await supabaseClient.from("lhp_questions").upsert(SEED_QUESTIONS);
+              await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS);
               questions = SEED_QUESTIONS;
             }
             return {
               students,
               questions: questions.filter((q) => q.topic !== "Nghe hiểu" && q.topic !== "Listening"),
-              attempts: aRes.data || [],
-              assignments: asRes.data || [],
+              attempts: Array.isArray(aData) ? aData : [],
+              assignments: Array.isArray(asData) ? asData : [],
             };
           } catch (err) {
             console.error("Supabase load error, fallback local:", err);
@@ -927,27 +970,27 @@
       },
       async saveStudent(student, allStudents) {
         localStorage.setItem(LS_KEYS.students, JSON.stringify(allStudents));
-        if (supabaseClient) await supabaseClient.from("lhp_students").upsert(student);
+        if (supabaseClient) await supabaseClient.upsert("lhp_students", student);
       },
       async saveAttempt(attempt, allAttempts) {
         localStorage.setItem(LS_KEYS.attempts, JSON.stringify(allAttempts));
-        if (supabaseClient) await supabaseClient.from("lhp_attempts").insert(attempt);
+        if (supabaseClient) await supabaseClient.insert("lhp_attempts", attempt);
       },
       async saveQuestion(q, allQuestions) {
         localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
-        if (supabaseClient) await supabaseClient.from("lhp_questions").upsert(q);
+        if (supabaseClient) await supabaseClient.upsert("lhp_questions", q);
       },
       async deleteQuestion(id, allQuestions) {
         localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
-        if (supabaseClient) await supabaseClient.from("lhp_questions").delete().eq("id", id);
+        if (supabaseClient) await supabaseClient.remove("lhp_questions", id);
       },
       async saveAssignment(asg, allAssignments) {
         localStorage.setItem(LS_KEYS.assignments, JSON.stringify(allAssignments));
-        if (supabaseClient) await supabaseClient.from("lhp_assignments").upsert(asg);
+        if (supabaseClient) await supabaseClient.upsert("lhp_assignments", asg);
       },
       async syncSeedQuestions(mergedQuestions) {
         localStorage.setItem(LS_KEYS.questions, JSON.stringify(mergedQuestions));
-        if (supabaseClient) await supabaseClient.from("lhp_questions").upsert(SEED_QUESTIONS);
+        if (supabaseClient) await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS);
       }
     };
 
