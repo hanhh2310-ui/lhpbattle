@@ -41,6 +41,20 @@
       100% { transform: translateY(90px) rotate(360deg); opacity: 0; }
     }
     .confetti-piece { animation: confettiFall 1.8s ease-out infinite; }
+    @keyframes correctPop {
+      0% { transform: scale(0.97); }
+      45% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+    .animate-correct { animation: correctPop 0.35s ease-out forwards; }
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-wrong { animation: wrongShake 0.38s ease-in-out; }
     .pron-u { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 800; color: #4f46e5; }
   </style>
 </head>
@@ -664,6 +678,50 @@
         status: "approved"
       },
 
+      {"id": "g8_p3", "grade": 8, "topic": "Ngữ âm", "q_type": "standard", "difficulty": "Thông hiểu", "prompt": "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:", "options": ["ens<u class='pron-u'>ure</u>", "ins<u class='pron-u'>ure</u>", "pict<u class='pron-u'>ure</u>", "mat<u class='pron-u'>ure</u>"], "correct_index": 2, "explanation": "'picture' phát âm phần gạch chân là /tʃər/, còn 'ensure', 'insure', 'mature' phát âm là /ʊər/.", "status": "approved"},
+      {"id": "g8_p4", "grade": 8, "topic": "Ngữ âm", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "Chọn từ có phần gạch chân phát âm khác với các từ còn lại:", "options": ["enj<u class='pron-u'>oy</u>", "sh<u class='pron-u'>ou</u>t", "h<u class='pron-u'>ou</u>se", "cl<u class='pron-u'>ou</u>d"], "correct_index": 0, "explanation": "'enjoy' phát âm là /ɔɪ/, còn 'shout', 'house', 'cloud' phát âm là /aʊ/.", "status": "approved"},
+      {"id": "g8_vg7", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "The children ______ a day going to the zoo last weekend.", "options": ["are spending", "will spend", "spends", "spent"], "correct_index": 3, "explanation": "Có dấu hiệu thì Quá khứ đơn 'last weekend' → dùng 'spent'.", "status": "approved"},
+      {"id": "g8_vg8", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Thông hiểu", "prompt": "The Mid-Autumn Festival takes place in ______ August.", "options": ["Ø", "a", "the", "an"], "correct_index": 0, "explanation": "Trước tên các tháng trong năm (August) không dùng mạo từ (Ø).", "status": "approved"},
+      {"id": "g8_vg9", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "Sa Pa is ______ for the terraced fields located in the mountainous area.", "options": ["peaceful", "musical", "famous", "traditional"], "correct_index": 2, "explanation": "Cấu trúc cố định: 'be famous for' (nổi tiếng về).", "status": "approved"},
+      {"id": "g8_vg10", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "Dan Tinh is a ______ musical instrument.", "options": ["old", "modern", "traditional", "beautiful"], "correct_index": 2, "explanation": "'traditional musical instrument' nghĩa là nhạc cụ truyền thống.", "status": "approved"},
+      {"id": "g8_vg11", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Thông hiểu", "prompt": "There aren't ______ traditional festivals in my hometown this month.", "options": ["some", "much", "any", "a little"], "correct_index": 2, "explanation": "Trong câu phủ định với danh từ đếm được số nhiều ('festivals') dùng 'any'.", "status": "approved"},
+      {"id": "g8_vg12", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "The Kinh have ______ largest population among the 54 ethnic groups in Viet Nam.", "options": ["a", "the", "an", "Ø"], "correct_index": 1, "explanation": "Trước tính từ so sánh nhất ('largest') luôn dùng mạo từ 'the'.", "status": "approved"},
+      {"id": "g8_vg13", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Thông hiểu", "prompt": "Many Vietnamese families have a ______ during Tet when all family members come home.", "options": ["family custom", "family member", "family tradition", "family reunion"], "correct_index": 3, "explanation": "'family reunion' nghĩa là buổi sum họp gia đình khi mọi thành viên trở về nhà.", "status": "approved"},
+      {"id": "g8_vg14", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Nhận biết", "prompt": "You should ______ the tradition of visiting your grandparents during Tet.", "options": ["follow", "break", "make", "take"], "correct_index": 0, "explanation": "Cụm từ 'follow the tradition' nghĩa là giữ gìn / làm theo truyền thống.", "status": "approved"},
+      {"id": "g8_vg15", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Sắp xếp hội thoại đúng thứ tự:\na. Ally: Oh, I see! So it's an important place for the community.\nb. Brian: That's a communal house, Ally. People meet there for village events.\nc. Ally: Look, Brian! What's that building?", "options": ["a - b - c", "c - b - a", "b - c - a", "c - a - b"], "correct_index": 1, "explanation": "Ally hỏi tòa nhà nào kia (c) → Brian giải thích đó là nhà rông (b) → Ally hiểu ra (a).", "status": "approved"},
+      {"id": "g8_vg16", "grade": 8, "topic": "Từ vựng & Ngữ pháp", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Sắp xếp hội thoại đúng thứ tự:\na. Mai: Wow, look at that small tree! It has beautiful red flowers.\nb. Mai: It's really pretty! Do they need a lot of water?\nc. Nam: That's an ornamental tree. People keep it to make their balcony look nice.", "options": ["a - b - c", "c - a - b", "a - c - b", "b - c - a"], "correct_index": 2, "explanation": "Mai trầm trồ về cái cây (a) → Nam giải thích đó là cây cảnh (c) → Mai khen đẹp và hỏi cách tưới nước (b).", "status": "approved"},
+      {"id": "g8_gap4", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Nhận biết", "passage_id": "g8_pass_gap2", "passage_title": "Bài đọc đục lỗ: Stilt Houses", "passage": "Stilt houses are popular among different ethnic (1) ______ from the Thai in the Northern Highlands to the Khmer in the Mekong Delta. Stilt houses are made from natural materials like wood, bamboo, and leaves. They stand on strong posts, about two or three metres above the ground. This allows them to (2) ______ from wild animals. The most important place in the house is the kitchen. It has an (3) ______ in the middle of the house. It is the place for family (4) ______ and receiving guests. The Bahnar and Ede have a communal (5) ______ (called a Rong house) as the heart of their village.", "gap_order": 1, "prompt": "Chọn từ thích hợp điền vào chỗ trống (1):", "options": ["minority groups", "traditional people", "mountain villages", "cultural families"], "correct_index": 0, "explanation": "Cụm từ 'ethnic minority groups' nghĩa là các nhóm dân tộc thiểu số.", "status": "approved"},
+      {"id": "g8_gap5", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Thông hiểu", "passage_id": "g8_pass_gap2", "passage_title": "Bài đọc đục lỗ: Stilt Houses", "passage": "Stilt houses are popular among different ethnic (1) ______ from the Thai in the Northern Highlands to the Khmer in the Mekong Delta. Stilt houses are made from natural materials like wood, bamboo, and leaves. They stand on strong posts, about two or three metres above the ground. This allows them to (2) ______ from wild animals. The most important place in the house is the kitchen. It has an (3) ______ in the middle of the house. It is the place for family (4) ______ and receiving guests. The Bahnar and Ede have a communal (5) ______ (called a Rong house) as the heart of their village.", "gap_order": 2, "prompt": "Chọn từ thích hợp điền vào chỗ trống (2):", "options": ["help people avoid", "make people safe", "protect the animals", "keep people safe"], "correct_index": 3, "explanation": "Cấu trúc 'keep someone safe from...' nghĩa là giữ cho ai đó an toàn khỏi thú dữ.", "status": "approved"},
+      {"id": "g8_gap6", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Nhận biết", "passage_id": "g8_pass_gap2", "passage_title": "Bài đọc đục lỗ: Stilt Houses", "passage": "Stilt houses are popular among different ethnic (1) ______ from the Thai in the Northern Highlands to the Khmer in the Mekong Delta. Stilt houses are made from natural materials like wood, bamboo, and leaves. They stand on strong posts, about two or three metres above the ground. This allows them to (2) ______ from wild animals. The most important place in the house is the kitchen. It has an (3) ______ in the middle of the house. It is the place for family (4) ______ and receiving guests. The Bahnar and Ede have a communal (5) ______ (called a Rong house) as the heart of their village.", "gap_order": 3, "prompt": "Chọn từ thích hợp điền vào chỗ trống (3):", "options": ["hot fire", "small heat", "open fire", "close fire"], "correct_index": 2, "explanation": "Trước chỗ trống có mạo từ 'an' và cụm từ chuẩn trong SGK là 'open fire' (bếp lửa mở).", "status": "approved"},
+      {"id": "g8_gap7", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Nhận biết", "passage_id": "g8_pass_gap2", "passage_title": "Bài đọc đục lỗ: Stilt Houses", "passage": "Stilt houses are popular among different ethnic (1) ______ from the Thai in the Northern Highlands to the Khmer in the Mekong Delta. Stilt houses are made from natural materials like wood, bamboo, and leaves. They stand on strong posts, about two or three metres above the ground. This allows them to (2) ______ from wild animals. The most important place in the house is the kitchen. It has an (3) ______ in the middle of the house. It is the place for family (4) ______ and receiving guests. The Bahnar and Ede have a communal (5) ______ (called a Rong house) as the heart of their village.", "gap_order": 4, "prompt": "Chọn từ thích hợp điền vào chỗ trống (4):", "options": ["units", "gatherings", "meetings", "works"], "correct_index": 1, "explanation": "'family gatherings' nghĩa là các buổi quây quần, tụ họp gia đình.", "status": "approved"},
+      {"id": "g8_gap8", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Nhận biết", "passage_id": "g8_pass_gap2", "passage_title": "Bài đọc đục lỗ: Stilt Houses", "passage": "Stilt houses are popular among different ethnic (1) ______ from the Thai in the Northern Highlands to the Khmer in the Mekong Delta. Stilt houses are made from natural materials like wood, bamboo, and leaves. They stand on strong posts, about two or three metres above the ground. This allows them to (2) ______ from wild animals. The most important place in the house is the kitchen. It has an (3) ______ in the middle of the house. It is the place for family (4) ______ and receiving guests. The Bahnar and Ede have a communal (5) ______ (called a Rong house) as the heart of their village.", "gap_order": 5, "prompt": "Chọn từ thích hợp điền vào chỗ trống (5):", "options": ["house", "village", "hall", "room"], "correct_index": 0, "explanation": "'communal house' nghĩa là nhà rông / nhà sinh hoạt cộng đồng.", "status": "approved"},
+      {"id": "g8_gap9", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Thông hiểu", "passage_id": "g8_pass_gap3", "passage_title": "Bài đọc đục lỗ: Teenagers and Stress", "passage": "Many people think that teenagers do not have any stress because they do not need to earn money and work for 8 hours a day. (1) ______, teenagers like adults have their own stress at their age. They often feel (2) ______ about their studying, because they have to complete school work on many different subjects and study hard for exams. They also suffer from stress about their social life and getting on (3) ______ with their friends.", "gap_order": 1, "prompt": "Chọn từ thích hợp điền vào chỗ trống (1):", "options": ["However", "Therefore", "Moreover", "But"], "correct_index": 0, "explanation": "Đứng đầu câu, trước dấu phẩy và chỉ sự tương phản → dùng 'However' (Tuy nhiên).", "status": "approved"},
+      {"id": "g8_gap10", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Nhận biết", "passage_id": "g8_pass_gap3", "passage_title": "Bài đọc đục lỗ: Teenagers and Stress", "passage": "Many people think that teenagers do not have any stress because they do not need to earn money and work for 8 hours a day. (1) ______, teenagers like adults have their own stress at their age. They often feel (2) ______ about their studying, because they have to complete school work on many different subjects and study hard for exams. They also suffer from stress about their social life and getting on (3) ______ with their friends.", "gap_order": 2, "prompt": "Chọn từ thích hợp điền vào chỗ trống (2):", "options": ["satisfied", "angry", "focused", "stressed"], "correct_index": 3, "explanation": "'feel stressed about...' nghĩa là cảm thấy căng thẳng về việc học.", "status": "approved"},
+      {"id": "g8_gap11", "grade": 8, "topic": "Đọc hiểu", "q_type": "gap_filling", "difficulty": "Thông hiểu", "passage_id": "g8_pass_gap3", "passage_title": "Bài đọc đục lỗ: Teenagers and Stress", "passage": "Many people think that teenagers do not have any stress because they do not need to earn money and work for 8 hours a day. (1) ______, teenagers like adults have their own stress at their age. They often feel (2) ______ about their studying, because they have to complete school work on many different subjects and study hard for exams. They also suffer from stress about their social life and getting on (3) ______ with their friends.", "gap_order": 3, "prompt": "Chọn từ thích hợp điền vào chỗ trống (3):", "options": ["gooder", "good", "well", "best"], "correct_index": 2, "explanation": "Cụm động từ 'get on well with someone' nghĩa là hòa thuận với ai đó.", "status": "approved"},
+      {"id": "g8_rc4", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc1", "passage_title": "Bài đọc hiểu: Mongolian Nomads", "passage": "For thousands of years, Mongolians have lived in the countryside and moved from place to place to find fresh grasslands for their animals. Today, about half of the people in Mongolia still live in a ger, a round tent. When winter arrives, the temperature becomes extremely cold, so they stay indoors and survive mainly on horse meat. With new technology, many nomads now use motorbikes and solar panels.", "prompt": "Today, Mongolian nomads ______.", "options": ["use dogsled carts to move their homes", "don't herd cattle any more", "use solar energy to power electronic devices", "still don't use mobile phones and TVs"], "correct_index": 2, "explanation": "Bài đọc nêu: 'Solar panels are also common, providing electricity for lights, mobile phones, and even small TVs.'", "status": "approved"},
+      {"id": "g8_rc5", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc1", "passage_title": "Bài đọc hiểu: Mongolian Nomads", "passage": "For thousands of years, Mongolians have lived in the countryside and moved from place to place to find fresh grasslands for their animals. Today, about half of the people in Mongolia still live in a ger, a round tent. When winter arrives, the temperature becomes extremely cold, so they stay indoors and survive mainly on horse meat. With new technology, many nomads now use motorbikes and solar panels.", "prompt": "Which of the following is NOT true about Mongolian nomads?", "options": ["They live in the countryside and move from place to place.", "They stay outdoors in winter when the temperatures are low.", "They are now taking advantage of modern technology.", "They depend on livestock for their living."], "correct_index": 1, "explanation": "Vào mùa đông rất lạnh nên họ ở trong nhà ('stay indoors'), không phải ở ngoài trời ('stay outdoors').", "status": "approved"},
+      {"id": "g8_rc6", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "The main idea of the reading passage is ______.", "options": ["The gift-giving customs in Viet Nam", "The gift-receiving customs in Viet Nam", "The importance of giving gift in Viet Nam", "Giving gifts is very important in Viet Nam"], "correct_index": 0, "explanation": "Tiêu đề và toàn bộ bài đọc nói về các phong tục tặng quà ở Việt Nam.", "status": "approved"},
+      {"id": "g8_rc7", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Nhận biết", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "Which of the following should NOT be a reason for gift-giving?", "options": ["To show appreciation", "To show affection", "To express gratitude", "To bribe somebody"], "correct_index": 3, "explanation": "Bài đọc nhấn mạnh không khuyến khích hối lộ ('bribery').", "status": "approved"},
+      {"id": "g8_rc8", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "Which of the following is NOT true about gift-giving customs in Viet Nam?", "options": ["Gift-giving is a good way of strengthening relationships.", "It is considered rude not to open the gift in front of the giver.", "You should avoid giving anything sharp.", "Gifts for your partners should be given at private occasions."], "correct_index": 1, "explanation": "Bài đọc nói người Việt có thể mở hoặc không mở quà ngay khi nhận ('may or may not open'), không bị coi là bất lịch sự.", "status": "approved"},
+      {"id": "g8_rc9", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "The word 'appreciation' in paragraph 2 is CLOSEST in meaning to ______.", "options": ["respect", "relationship", "thankfulness", "corruption"], "correct_index": 2, "explanation": "'appreciation' (sự trân trọng, biết ơn) đồng nghĩa với 'thankfulness'.", "status": "approved"},
+      {"id": "g8_rc10", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Thông hiểu", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "The word 'private' in paragraph 3 is OPPOSITE in meaning to ______.", "options": ["public", "individual", "personal", "special"], "correct_index": 0, "explanation": "'private' (riêng tư) trái nghĩa với 'public' (công khai, chung).", "status": "approved"},
+      {"id": "g8_rc11", "grade": 8, "topic": "Đọc hiểu", "q_type": "reading_comp", "difficulty": "Nhận biết", "passage_id": "g8_pass_rc2", "passage_title": "Bài đọc hiểu: Gift-Giving Customs in Viet Nam", "passage": "Gift-giving is important in Viet Nam because of the significance of interpersonal relationships in Vietnamese culture. First and foremost, do not encourage corruption. There is a clear cut between gift-giving and bribery. Nevertheless, it is common in Viet Nam for exchanging small gifts on certain occasions such as anniversaries, Tet holidays... to express respect, love, appreciation, or gratitude. Gift-giving customs depend on the context. If it is a private gift for one Vietnamese partner you should give the gift at a private occasion. Do not wrap a gift in black paper because this color is unlucky and associated with funerals in Viet Nam. Gifts that symbolize cutting such as scissors, knives, and other sharp objects should be avoided because they mean the cutting of the relationship. Vietnamese may or may not open these gifts when they are received; leave the option to them.", "prompt": "When giving a gift, you should ______.", "options": ["wrap it in black or white paper", "give it in the business meeting", "avoid giving it on a private occasion", "never give sharp objects, such as knives or scissors"], "correct_index": 3, "explanation": "Bài đọc khuyên tránh tặng đồ sắc nhọn như dao, kéo ('sharp objects should be avoided').", "status": "approved"},
+      {"id": "g8_w4", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Kết hợp 2 câu dùng 'Although': 'My brother was very tired. He continued doing his homework.'", "options": ["Although my brother was very tired, he continued doing his homework.", "Although my brother was very tired, but he continued doing his homework.", "Although he continued doing his homework, my brother was very tired.", "My brother was very tired although he continued doing his homework."], "correct_index": 0, "explanation": "Cấu trúc 'Although + mệnh đề nhượng bộ, mệnh đề chính' (không dùng kèm 'but').", "status": "approved"},
+      {"id": "g8_w5", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Kết hợp 2 câu dùng 'If': 'You don't study regularly. You may get bad marks in the exam.'", "options": ["If you don't study regularly, you may get bad marks in the exam.", "If you study regularly, you may get bad marks in the exam.", "If you didn't study regularly, you may get bad marks in the exam.", "If you won't study regularly, you may get bad marks in the exam."], "correct_index": 0, "explanation": "Câu điều kiện loại 1: If + S + V(hiện tại đơn), S + may/will + V.", "status": "approved"},
+      {"id": "g8_w6", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Kết hợp 2 câu dùng 'Because': 'People decorate their houses before Tet. They want to welcome the new year.'", "options": ["People decorate their houses before Tet because they want to welcome the new year.", "Because people decorate their houses before Tet, they want to welcome the new year.", "People decorate their houses before Tet because of they want to welcome the new year.", "People decorate their houses before Tet, so because they want to welcome the new year."], "correct_index": 0, "explanation": "'because + S + V' đứng trước mệnh đề chỉ nguyên nhân ('they want to welcome the new year').", "status": "approved"},
+      {"id": "g8_w7", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Kết hợp 2 câu dùng 'so': 'Hoa went to the countryside. She wanted to visit her grandparents.'", "options": ["Hoa wanted to visit her grandparents, so she went to the countryside.", "Hoa went to the countryside, so she wanted to visit her grandparents.", "So Hoa wanted to visit her grandparents, she went to the countryside.", "Hoa wanted to visit her grandparents so that she went to the countryside."], "correct_index": 0, "explanation": "'so' (vì vậy) đứng trước mệnh đề chỉ kết quả ('she went to the countryside').", "status": "approved"},
+      {"id": "g8_w8", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu giữ nguyên nghĩa: 'I am keen on following good traditions.'", "options": ["I like following good traditions.", "I like follow good traditions.", "I like to following good traditions.", "I like followed good traditions."], "correct_index": 0, "explanation": "'be keen on + V-ing' = 'like + V-ing' (yêu thích làm gì).", "status": "approved"},
+      {"id": "g8_w9", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'You should': 'It's a good idea to decorate the house with plants and trees on Tet holiday.'", "options": ["You should decorate the house with plants and trees on Tet holiday.", "You should to decorate the house with plants and trees on Tet holiday.", "You should decorating the house with plants and trees on Tet holiday.", "You shouldn't decorate the house with plants and trees on Tet holiday."], "correct_index": 0, "explanation": "'It's a good idea to V' = 'You should + V nguyên thể'.", "status": "approved"},
+      {"id": "g8_w10", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'Although': 'It rained hard yesterday but we still went swimming.'", "options": ["Although it rained hard yesterday, we still went swimming.", "Although it rained hard yesterday, but we still went swimming.", "Although we still went swimming, it rained hard yesterday.", "Although it rains hard yesterday, we still went swimming."], "correct_index": 0, "explanation": "Khi chuyển từ 'but' sang 'Although', bỏ 'but' và giữ nguyên thì Quá khứ đơn.", "status": "approved"},
+      {"id": "g8_w11", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'PARTICIPATING': 'Many individuals are taking part in the tribal dance competition.'", "options": ["Many individuals are participating in the tribal dance competition.", "Many individuals are participating on the tribal dance competition.", "Many individuals are participating at the tribal dance competition.", "Many individuals participating in the tribal dance competition."], "correct_index": 0, "explanation": "'take part in' = 'participate in' (tham gia vào).", "status": "approved"},
+      {"id": "g8_w12", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'IDEA': 'I think we should visit flower villages to watch the blooming flowers.'", "options": ["It's a good idea to visit flower villages to watch the blooming flowers.", "It's a good idea visiting flower villages to watch the blooming flowers.", "It's a good idea visit flower villages to watch the blooming flowers.", "It's a good idea for visit flower villages to watch the blooming flowers."], "correct_index": 0, "explanation": "Cấu trúc 'It's a good idea + to V' = nên làm gì.", "status": "approved"},
+      {"id": "g8_w13", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Kết hợp 2 câu dùng 'THEREFORE': 'Mary wanted to pass the exam. She studied hard.'", "options": ["Mary wanted to pass the exam; therefore, she studied hard.", "Mary studied hard; therefore, she wanted to pass the exam.", "Therefore Mary wanted to pass the exam, she studied hard.", "Mary wanted to pass the exam, therefore she studied hard."], "correct_index": 0, "explanation": "Dùng '; therefore,' giữa mệnh đề nguyên nhân và mệnh đề kết quả.", "status": "approved"},
+      {"id": "g8_w14", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'HOW ABOUT': 'Why don't we look for the information on the Internet?'", "options": ["How about looking for the information on the Internet?", "How about look for the information on the Internet?", "How about to look for the information on the Internet?", "How about looked for the information on the Internet?"], "correct_index": 0, "explanation": "Cấu trúc gợi ý: 'Why don't we + V?' = 'How about + V-ing?'.", "status": "approved"},
+      {"id": "g8_w15", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'IF': 'Unless I put a little sugar in my coffee, I won't be able to drink it.'", "options": ["If I don't put a little sugar in my coffee, I won't be able to drink it.", "If I put a little sugar in my coffee, I won't be able to drink it.", "If I didn't put a little sugar in my coffee, I won't be able to drink it.", "If I won't put a little sugar in my coffee, I won't be able to drink it."], "correct_index": 0, "explanation": "'Unless + S + V' = 'If + S + don't/doesn't + V'.", "status": "approved"},
+      {"id": "g8_w16", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'cheaper': 'Living in the city is more expensive than living in the countryside.'", "options": ["Living in the countryside is cheaper than living in the city.", "Living in the countryside is more cheaper than living in the city.", "Living in the countryside is cheapest than living in the city.", "Living in the city is cheaper than living in the countryside."], "correct_index": 0, "explanation": "Sống ở thành phố đắt hơn nông thôn = Sống ở nông thôn rẻ hơn ('cheaper than') ở thành phố.", "status": "approved"},
+      {"id": "g8_w17", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'about': 'Why don't we visit the local market this Sunday?'", "options": ["How about visiting the local market this Sunday?", "How about visit the local market this Sunday?", "How about to visit the local market this Sunday?", "How about visited the local market this Sunday?"], "correct_index": 0, "explanation": "Cấu trúc gợi ý: 'How about + V-ing?'.", "status": "approved"},
+      {"id": "g8_w18", "grade": 8, "topic": "Viết", "q_type": "standard", "difficulty": "Vận dụng", "prompt": "Viết lại câu dùng 'should': 'It is a good idea for teenagers to take part in outdoor activities.'", "options": ["Teenagers should take part in outdoor activities.", "Teenagers should to take part in outdoor activities.", "Teenagers should taking part in outdoor activities.", "Teenagers shouldn't take part in outdoor activities."], "correct_index": 0, "explanation": "'It is a good idea for O to V' = 'S + should + V nguyên thể'.", "status": "approved"},
+
       // ===================== KHỐI 9 =====================
       {
         id: "g9_p1", grade: 9, topic: "Ngữ âm", q_type: "standard", difficulty: "Thông hiểu",
@@ -969,28 +1027,46 @@
         return { students, questions, attempts, assignments };
       },
       async saveStudent(student, allStudents) {
-        localStorage.setItem(LS_KEYS.students, JSON.stringify(allStudents));
-        if (supabaseClient) await supabaseClient.upsert("lhp_students", student);
+        try { localStorage.setItem(LS_KEYS.students, JSON.stringify(allStudents)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.upsert("lhp_students", student); }
+          catch (err) { console.error("Supabase saveStudent error:", err); }
+        }
       },
       async saveAttempt(attempt, allAttempts) {
-        localStorage.setItem(LS_KEYS.attempts, JSON.stringify(allAttempts));
-        if (supabaseClient) await supabaseClient.insert("lhp_attempts", attempt);
+        try { localStorage.setItem(LS_KEYS.attempts, JSON.stringify(allAttempts)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.insert("lhp_attempts", attempt); }
+          catch (err) { console.error("Supabase saveAttempt error:", err); }
+        }
       },
       async saveQuestion(q, allQuestions) {
-        localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
-        if (supabaseClient) await supabaseClient.upsert("lhp_questions", q);
+        try { localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.upsert("lhp_questions", q); }
+          catch (err) { console.error("Supabase saveQuestion error:", err); }
+        }
       },
       async deleteQuestion(id, allQuestions) {
-        localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions));
-        if (supabaseClient) await supabaseClient.remove("lhp_questions", id);
+        try { localStorage.setItem(LS_KEYS.questions, JSON.stringify(allQuestions)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.remove("lhp_questions", id); }
+          catch (err) { console.error("Supabase deleteQuestion error:", err); }
+        }
       },
       async saveAssignment(asg, allAssignments) {
-        localStorage.setItem(LS_KEYS.assignments, JSON.stringify(allAssignments));
-        if (supabaseClient) await supabaseClient.upsert("lhp_assignments", asg);
+        try { localStorage.setItem(LS_KEYS.assignments, JSON.stringify(allAssignments)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.upsert("lhp_assignments", asg); }
+          catch (err) { console.error("Supabase saveAssignment error:", err); }
+        }
       },
       async syncSeedQuestions(mergedQuestions) {
-        localStorage.setItem(LS_KEYS.questions, JSON.stringify(mergedQuestions));
-        if (supabaseClient) await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS);
+        try { localStorage.setItem(LS_KEYS.questions, JSON.stringify(mergedQuestions)); } catch {}
+        if (supabaseClient) {
+          try { await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS); }
+          catch (err) { console.error("Supabase syncSeedQuestions error:", err); }
+        }
       }
     };
 
@@ -1015,6 +1091,7 @@
       const [quizFinished, setQuizFinished] = useState(false);
       const [quizResult, setQuizResult] = useState(null);
       const [timeLeft, setTimeLeft] = useState(null);
+      const [instantFeedback, setInstantFeedback] = useState(true);
 
       // Auth form state (chỉ 2 chế độ: student | admin)
       const [authMode, setAuthMode] = useState("student"); // student | admin
@@ -1222,6 +1299,7 @@
 
       const handleSelectOption = (qId, optIdx) => {
         if (quizFinished) return;
+        if (instantFeedback && answers[qId] !== undefined) return;
         setAnswers((prev) => ({ ...prev, [qId]: optIdx }));
       };
 
@@ -1255,9 +1333,6 @@
           mastered_ids: Array.from(prevMastered),
         };
         const updatedStudents = students.map((s) => (s.id === updatedStudent.id ? updatedStudent : s));
-        setStudents(updatedStudents);
-        await StorageAPI.saveStudent(updatedStudent, updatedStudents);
-
         const newAttempt = {
           id: "att_" + Date.now(),
           student_id: currentStudent.id,
@@ -1273,9 +1348,10 @@
           created_at: new Date().toISOString(),
         };
         const updatedAttempts = [newAttempt, ...attempts];
-        setAttempts(updatedAttempts);
-        await StorageAPI.saveAttempt(newAttempt, updatedAttempts);
 
+        // Hiện điểm & hiệu ứng lời khen NGAY LẬP TỨC (không bắt học sinh chờ mạng/Supabase)
+        setStudents(updatedStudents);
+        setAttempts(updatedAttempts);
         setQuizResult({
           correctCount,
           total: quizQuestions.length,
@@ -1284,6 +1360,12 @@
           wrongTopics,
         });
         setQuizFinished(true);
+
+        // Đồng bộ ngầm lên Supabase (có bắt lỗi an toàn)
+        Promise.allSettled([
+          StorageAPI.saveStudent(updatedStudent, updatedStudents),
+          StorageAPI.saveAttempt(newAttempt, updatedAttempts),
+        ]);
       };
 
       // --- ADMIN FUNCTIONS ---
@@ -2085,6 +2167,33 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                   </div>
                 </div>
 
+                {/* Chế độ hiện Đúng / Sai ngay khi chọn đáp án */}
+                <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-indigo-100 shadow-sm flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg font-black shrink-0 ${instantFeedback ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                      {instantFeedback ? "✓" : "📝"}
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-sm text-slate-800">Hiện Đúng / Sai ngay khi chọn đáp án</div>
+                      <div className="text-xs text-slate-500">
+                        {instantFeedback
+                          ? "Đang bật: Chọn xong hiện ngay màu xanh (✓) / đỏ (✕) và lời giải"
+                          : "Đang tắt: Chọn hết tất cả câu, bấm Nộp bài mới chấm điểm"}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInstantFeedback((v) => !v)}
+                    aria-label="Bật tắt chế độ hiện đúng sai ngay"
+                    className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${instantFeedback ? "bg-emerald-500" : "bg-slate-300"}`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${instantFeedback ? "translate-x-5" : "translate-x-0"}`}
+                    />
+                  </button>
+                </div>
+
                 {/* Quick Action Modes */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <button
@@ -2196,6 +2305,9 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
+                            <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold ${instantFeedback ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600"}`}>
+                              {instantFeedback ? "✓ Hiện đúng/sai ngay" : "📝 Nộp bài mới chấm"}
+                            </span>
                             {timeLeft !== null && (
                               <span className={`px-3 py-1 rounded-full text-xs font-black ${timeLeft < 60 ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-amber-100 text-amber-800"}`}>
                                 ⏱️ {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
@@ -2239,31 +2351,105 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                         </div>
 
                         {/* Options */}
-                        <div className="space-y-2.5">
-                          {q.options.map((opt, idx) => {
-                            const selected = chosen === idx;
-                            return (
-                              <button
-                                key={idx}
-                                onClick={() => handleSelectOption(q.id, idx)}
-                                className={`w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${
-                                  selected
-                                    ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold shadow-sm"
-                                    : "border-slate-200 hover:border-indigo-300 bg-white font-semibold text-slate-700"
-                                }`}
-                              >
-                                <span
-                                  className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${
-                                    selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+                        {(() => {
+                          const hasAnswered = chosen !== undefined;
+                          const showFeedback = instantFeedback && hasAnswered;
+                          const isUserRight = chosen === q.correct_index;
+
+                          return (
+                            <>
+                              <div className="space-y-2.5">
+                                {q.options.map((opt, idx) => {
+                                  const selected = chosen === idx;
+                                  const isCorrectOpt = idx === q.correct_index;
+
+                                  let btnClass =
+                                    "border-slate-200 hover:border-indigo-300 bg-white font-semibold text-slate-700";
+                                  let badgeClass = "bg-slate-100 text-slate-600";
+                                  let badgeText = String.fromCharCode(65 + idx);
+                                  let statusBadge = null;
+
+                                  if (showFeedback) {
+                                    if (selected && isCorrectOpt) {
+                                      btnClass =
+                                        "border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold shadow-sm animate-correct";
+                                      badgeClass = "bg-emerald-500 text-white";
+                                      badgeText = "✓";
+                                      statusBadge = (
+                                        <span className="ml-auto px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-xs font-black shrink-0">
+                                          ✓ Đúng
+                                        </span>
+                                      );
+                                    } else if (selected && !isCorrectOpt) {
+                                      btnClass =
+                                        "border-rose-500 bg-rose-50 text-rose-900 font-extrabold shadow-sm animate-wrong";
+                                      badgeClass = "bg-rose-500 text-white";
+                                      badgeText = "✕";
+                                      statusBadge = (
+                                        <span className="ml-auto px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-xs font-black shrink-0">
+                                          ✕ Sai
+                                        </span>
+                                      );
+                                    } else if (!selected && isCorrectOpt) {
+                                      btnClass =
+                                        "border-emerald-400 bg-emerald-50/70 text-emerald-900 font-bold";
+                                      badgeClass = "bg-emerald-500 text-white";
+                                      badgeText = "✓";
+                                      statusBadge = (
+                                        <span className="ml-auto px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold shrink-0">
+                                          ✓ Đáp án đúng
+                                        </span>
+                                      );
+                                    } else {
+                                      btnClass =
+                                        "border-slate-200 bg-slate-50/60 text-slate-400 opacity-70";
+                                      badgeClass = "bg-slate-100 text-slate-400";
+                                    }
+                                  } else if (selected) {
+                                    btnClass =
+                                      "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold shadow-sm";
+                                    badgeClass = "bg-indigo-600 text-white";
+                                  }
+
+                                  return (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      disabled={showFeedback}
+                                      onClick={() => handleSelectOption(q.id, idx)}
+                                      className={`w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${btnClass} ${showFeedback ? "cursor-default" : ""}`}
+                                    >
+                                      <span
+                                        className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${badgeClass}`}
+                                      >
+                                        {badgeText}
+                                      </span>
+                                      <span className="flex-1" dangerouslySetInnerHTML={{ __html: opt }} />
+                                      {statusBadge}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {showFeedback && (
+                                <div
+                                  className={`p-3.5 rounded-2xl border text-xs sm:text-sm animate-pop ${
+                                    isUserRight
+                                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                      : "bg-rose-50 border-rose-200 text-rose-900"
                                   }`}
                                 >
-                                  {String.fromCharCode(65 + idx)}
-                                </span>
-                                <span dangerouslySetInnerHTML={{ __html: opt }} />
-                              </button>
-                            );
-                          })}
-                        </div>
+                                  <div className="font-black mb-1">
+                                    {isUserRight ? "✓ Chính xác!" : "✕ Chưa đúng rồi!"}
+                                  </div>
+                                  <div>
+                                    💡 <b>Giải thích:</b> {q.explanation}
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
 
                         {/* Footer Navigation */}
                         <div className="flex items-center justify-between pt-3 border-t border-slate-100">
