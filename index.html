@@ -55,7 +55,18 @@
       80% { transform: translateX(4px); }
     }
     .animate-wrong { animation: wrongShake 0.38s ease-in-out; }
-    .pron-u { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 800; color: #4f46e5; }
+    .pron-u { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; font-weight: 900; color: #4338ca; }
+    @media (min-width: 1024px) {
+      html { font-size: 18px; }
+    }
+    body.projector-mode {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    body.projector-mode .pron-u {
+      color: #dc2626;
+      text-decoration-thickness: 4px;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased">
@@ -1092,6 +1103,17 @@
       const [quizResult, setQuizResult] = useState(null);
       const [timeLeft, setTimeLeft] = useState(null);
       const [instantFeedback, setInstantFeedback] = useState(true);
+      const [projectorMode, setProjectorMode] = useState(() => localStorage.getItem("lhp_projector_mode") === "1");
+      const [fontScale, setFontScale] = useState(() => Number(localStorage.getItem("lhp_font_scale")) || 100);
+
+      useEffect(() => {
+        localStorage.setItem("lhp_projector_mode", projectorMode ? "1" : "0");
+        localStorage.setItem("lhp_font_scale", String(fontScale));
+        const isDesktop = window.innerWidth >= 1024;
+        const basePx = projectorMode ? 22 : isDesktop ? 18 : 16;
+        document.documentElement.style.fontSize = `${(basePx * fontScale) / 100}px`;
+        document.body.classList.toggle("projector-mode", projectorMode);
+      }, [projectorMode, fontScale]);
 
       // Auth form state (chỉ 2 chế độ: student | admin)
       const [authMode, setAuthMode] = useState("student"); // student | admin
@@ -2085,8 +2107,8 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
       return (
         <div className="min-h-screen pb-20 sm:pb-10">
           {/* Top Navbar */}
-          <header className="bg-white/90 backdrop-blur border-b border-indigo-100 sticky top-0 z-30">
-            <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <header className="bg-white/95 backdrop-blur border-b border-indigo-100 sticky top-0 z-30 shadow-sm">
+            <div className={`${projectorMode ? "max-w-7xl" : "max-w-6xl"} mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2`}>
               <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveTab("home")}>
                 <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 to-pink-500 text-white flex items-center justify-center font-black">
                   ⚡
@@ -2097,11 +2119,39 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Nút chỉnh cỡ chữ & chế độ chiếu bảng cho máy tính */}
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setProjectorMode((v) => !v)}
+                    title="Bật chế độ Chiếu bảng / Máy tính (chữ rất to, rõ nét cho cuối lớp)"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${projectorMode ? "bg-indigo-600 text-white shadow-sm" : "text-slate-700 hover:bg-white"}`}
+                  >
+                    🖥️ {projectorMode ? "Đang chiếu bảng" : "Chiếu bảng"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale((s) => Math.max(85, s - 15))}
+                    title="Giảm cỡ chữ"
+                    className="px-2 py-1 rounded-lg text-xs font-black text-slate-700 hover:bg-white"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale((s) => Math.min(160, s + 15))}
+                    title="Tăng cỡ chữ"
+                    className="px-2 py-1 rounded-lg text-xs font-black text-slate-700 hover:bg-white"
+                  >
+                    A+
+                  </button>
+                </div>
+
                 <div className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-black text-xs">
                   ⭐ {currentStudent.xp || 0} XP
                 </div>
-                <div className="hidden sm:flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
+                <div className="hidden md:flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
                   <span className="text-lg">{currentStudent.avatar}</span>
                   <span>{currentStudent.name} ({currentStudent.class_name})</span>
                 </div>
@@ -2117,7 +2167,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
           {/* Navigation Pills */}
           {activeTab !== "quiz" && (
-            <div className="max-w-5xl mx-auto px-4 pt-4">
+            <div className={`${projectorMode ? "max-w-7xl" : "max-w-6xl"} mx-auto px-4 pt-4`}>
               <div className="flex gap-2 overflow-x-auto pb-1 text-xs font-extrabold">
                 {[
                   { id: "home", label: "🏠 Trang chủ" },
@@ -2136,7 +2186,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
             </div>
           )}
 
-          <main className="max-w-5xl mx-auto px-4 pt-5">
+          <main className={`${projectorMode ? "max-w-7xl" : "max-w-6xl"} mx-auto px-4 pt-5`}>
             {/* TAB: HOME */}
             {activeTab === "home" && (
               <div className="space-y-6 animate-pop">
@@ -2287,7 +2337,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
             {/* TAB: QUIZ */}
             {activeTab === "quiz" && quizQuestions.length > 0 && (
-              <div className="max-w-3xl mx-auto animate-pop">
+              <div className={`${projectorMode ? "max-w-6xl" : "max-w-5xl"} mx-auto animate-pop`}>
                 {!quizFinished ? (
                   (() => {
                     const q = quizQuestions[currentIdx];
@@ -2332,8 +2382,8 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
                         {/* Passage if any */}
                         {q.passage && (
-                          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-sm text-slate-700 leading-relaxed">
-                            <div className="text-xs font-black text-emerald-700 uppercase mb-1">
+                          <div className="p-4 lg:p-6 rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 text-base lg:text-lg text-slate-800 font-semibold leading-relaxed">
+                            <div className="text-xs lg:text-sm font-black text-emerald-700 uppercase mb-1.5">
                               📖 {q.passage_title || "Đọc đoạn văn sau"}
                             </div>
                             {q.passage}
@@ -2342,10 +2392,10 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
                         {/* Prompt */}
                         <div>
-                          <span className="inline-block px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-extrabold mb-2">
+                          <span className="inline-block px-3 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-extrabold mb-2.5">
                             Mức độ: {q.difficulty}
                           </span>
-                          <h3 className="text-base sm:text-lg font-extrabold text-slate-800 whitespace-pre-line">
+                          <h3 className="text-lg sm:text-xl lg:text-2xl font-black text-slate-900 whitespace-pre-line leading-snug">
                             {q.prompt}
                           </h3>
                         </div>
@@ -2358,7 +2408,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
                           return (
                             <>
-                              <div className="space-y-2.5">
+                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4">
                                 {q.options.map((opt, idx) => {
                                   const selected = chosen === idx;
                                   const isCorrectOpt = idx === q.correct_index;
@@ -2417,14 +2467,14 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
                                       type="button"
                                       disabled={showFeedback}
                                       onClick={() => handleSelectOption(q.id, idx)}
-                                      className={`w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${btnClass} ${showFeedback ? "cursor-default" : ""}`}
+                                      className={`w-full text-left p-4 lg:p-5 rounded-2xl border-2 transition flex items-center gap-3.5 text-base lg:text-lg ${btnClass} ${showFeedback ? "cursor-default" : ""}`}
                                     >
                                       <span
-                                        className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${badgeClass}`}
+                                        className={`w-9 h-9 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center text-sm lg:text-lg font-black shrink-0 ${badgeClass}`}
                                       >
                                         {badgeText}
                                       </span>
-                                      <span className="flex-1" dangerouslySetInnerHTML={{ __html: opt }} />
+                                      <span className="flex-1 leading-snug" dangerouslySetInnerHTML={{ __html: opt }} />
                                       {statusBadge}
                                     </button>
                                   );
@@ -2433,7 +2483,7 @@ Trả về DUY NHẤT một mảng JSON hợp lệ (không markdown, không gi�
 
                               {showFeedback && (
                                 <div
-                                  className={`p-3.5 rounded-2xl border text-xs sm:text-sm animate-pop ${
+                                  className={`p-4 lg:p-5 rounded-2xl border-2 text-sm lg:text-base animate-pop ${
                                     isUserRight
                                       ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                                       : "bg-rose-50 border-rose-200 text-rose-900"
