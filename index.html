@@ -1131,6 +1131,35 @@
       geminiKey: "lhp_admin_gemini_key",
     };
 
+    const normalizeQuestion = (q) => ({
+      id: q.id,
+      grade: Number(q.grade),
+      topic: q.topic,
+      q_type: q.q_type || "standard",
+      difficulty: q.difficulty || "Thông hiểu",
+      passage_id: q.passage_id ?? null,
+      passage_title: q.passage_title ?? null,
+      passage: q.passage ?? null,
+      gap_order: q.gap_order ?? null,
+      prompt: q.prompt,
+      options: q.options,
+      correct_index: Number(q.correct_index) || 0,
+      explanation: q.explanation || "",
+      status: q.status || "approved",
+    });
+
+    const upsertQuestionsChunked = async (list) => {
+      if (!supabaseClient || !list.length) return;
+      const normalized = list.map(normalizeQuestion);
+      for (let i = 0; i < normalized.length; i += 50) {
+        try {
+          await supabaseClient.upsert("lhp_questions", normalized.slice(i, i + 50));
+        } catch (err) {
+          console.error("Supabase chunk upsert error:", err);
+        }
+      }
+    };
+
     const StorageAPI = {
       isCloud: !!supabaseClient,
       async loadAll() {
@@ -1148,9 +1177,12 @@
               await supabaseClient.upsert("lhp_students", DEMO_STUDENTS);
               students = DEMO_STUDENTS;
             }
-            if (questions.length === 0) {
-              await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS);
-              questions = SEED_QUESTIONS;
+            // Tự động gộp các câu hỏi mới từ SEED_QUESTIONS nếu Supabase chưa đủ 254 câu
+            const existingIds = new Set(questions.map((q) => q.id));
+            const missingSeed = SEED_QUESTIONS.filter((q) => !existingIds.has(q.id));
+            if (missingSeed.length > 0) {
+              questions = [...questions, ...missingSeed.map(normalizeQuestion)];
+              upsertQuestionsChunked(missingSeed);
             }
             return {
               students,
@@ -1169,9 +1201,14 @@
           } catch { return def; }
         };
         const students = getLS(LS_KEYS.students, DEMO_STUDENTS);
-        const questions = getLS(LS_KEYS.questions, SEED_QUESTIONS).filter(
+        let questions = getLS(LS_KEYS.questions, SEED_QUESTIONS).filter(
           (q) => q.topic !== "Nghe hiểu" && q.topic !== "Listening"
         );
+        const existingLocalIds = new Set(questions.map((q) => q.id));
+        const missingLocal = SEED_QUESTIONS.filter((q) => !existingLocalIds.has(q.id));
+        if (missingLocal.length > 0) {
+          questions = [...questions, ...missingLocal.map(normalizeQuestion)];
+        }
         const attempts = getLS(LS_KEYS.attempts, []);
         const assignments = getLS(LS_KEYS.assignments, [
           { id: "as_1", title: "Ôn tập CKI – Từ vựng & Ngữ pháp", grade: 7, class_name: "7B1", topic: "Từ vựng & Ngữ pháp", question_count: 6, due_date: "2026-12-20" },
@@ -1219,10 +1256,7 @@
       },
       async syncSeedQuestions(mergedQuestions) {
         try { localStorage.setItem(LS_KEYS.questions, JSON.stringify(mergedQuestions)); } catch {}
-        if (supabaseClient) {
-          try { await supabaseClient.upsert("lhp_questions", SEED_QUESTIONS); }
-          catch (err) { console.error("Supabase syncSeedQuestions error:", err); }
-        }
+        await upsertQuestionsChunked(SEED_QUESTIONS);
       }
     };
 
